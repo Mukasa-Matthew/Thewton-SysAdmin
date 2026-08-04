@@ -77,6 +77,25 @@ export class AlertsService {
     });
   }
 
+  findById(orgId: string, id: string) {
+    return this.prisma.alert.findFirst({
+      where: { id, orgId },
+      include: {
+        server: {
+          select: {
+            id: true,
+            name: true,
+            hostname: true,
+            status: true,
+            osName: true,
+            osVersion: true,
+            nodeExporterPort: true,
+          },
+        },
+      },
+    });
+  }
+
   private async resolveServerId(labels: Record<string, string>): Promise<string | null> {
     if (!labels.server_id) {
       return null;

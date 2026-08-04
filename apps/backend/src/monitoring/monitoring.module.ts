@@ -15,5 +15,6 @@ import { PrometheusService } from './prometheus.service';
   imports: [InventoryModule],
   controllers: [MetricsSdController, ServerMetricsController, AlertsController],
   providers: [PrometheusService, LokiService, AlertsService, HealthSchedulerService],
+  exports: [PrometheusService, LokiService, AlertsService],
 })
 export class MonitoringModule {}

@@ -1,7 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Table,
   TableBody,
@@ -10,7 +20,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useAlerts } from '@/lib/monitoring'
+import { ApiError } from '@/lib/api'
+import { useExplainAlert, type ExplainAlertResult } from '@/lib/ai'
+import { useAlerts, type AlertRecord } from '@/lib/monitoring'
 
 type Filter = 'FIRING' | 'RESOLVED' | 'ALL'
 
@@ -25,9 +37,117 @@ function SeverityBadge({ severity }: { severity: string | null }) {
   return <Badge className={styles}>{severity ?? 'info'}</Badge>
 }
 
+function ExplainDialog({
+  alert,
+  open,
+  onOpenChange,
+}: {
+  alert: AlertRecord | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const explain = useExplainAlert()
+  const [result, setResult] = useState<ExplainAlertResult | null>(null)
+
+  const run = () => {
+    if (!alert) return
+    setResult(null)
+    explain.mutate(alert.id, {
+      onSuccess: (data) => setResult(data),
+    })
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next)
+        if (!next) {
+          setResult(null)
+          explain.reset()
+        } else if (next && alert) {
+          run()
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>AI explanation</DialogTitle>
+          <DialogDescription>
+            {alert
+              ? `Grounded in live metrics, logs, and topology for “${alert.name}”.`
+              : 'Select an alert to explain.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        {explain.isPending ? (
+          <p className="text-sm text-muted-foreground">Assembling context and asking the AI…</p>
+        ) : null}
+
+        {explain.isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {explain.error instanceof ApiError
+                ? explain.error.message
+                : 'Failed to explain this alert'}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {result ? (
+          <div className="space-y-4 text-sm">
+            <div>
+              <p className="font-medium text-foreground">{result.summary}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                via {result.provider.name} ({result.provider.type}
+                {result.provider.model ? ` / ${result.provider.model}` : ''})
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Likely cause
+              </h3>
+              <p>{result.likelyCause}</p>
+            </div>
+            <div>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Explanation
+              </h3>
+              <p className="whitespace-pre-wrap leading-relaxed">{result.explanation}</p>
+            </div>
+            {result.recommendedActions.length > 0 ? (
+              <div>
+                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Recommended actions
+                </h3>
+                <ul className="list-disc space-y-1 pl-5">
+                  {result.recommendedActions.map((action) => (
+                    <li key={action}>{action}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+          <Button onClick={run} disabled={!alert || explain.isPending}>
+            {explain.isPending ? 'Explaining…' : 'Run again'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export default function AlertsPage() {
   const [filter, setFilter] = useState<Filter>('FIRING')
   const { data: alerts, isLoading } = useAlerts(filter === 'ALL' ? undefined : filter)
+  const [selected, setSelected] = useState<AlertRecord | null>(null)
+  const [explainOpen, setExplainOpen] = useState(false)
 
   return (
     <div className="space-y-6">
@@ -65,12 +185,13 @@ export default function AlertsPage() {
               <TableHead>Status</TableHead>
               <TableHead>Started</TableHead>
               <TableHead>Summary</TableHead>
+              <TableHead className="text-right">AI</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   Loading alerts…
                 </TableCell>
               </TableRow>
@@ -83,7 +204,10 @@ export default function AlertsPage() {
                   </TableCell>
                   <TableCell>
                     {alert.server ? (
-                      <Link to={`/servers/${alert.server.id}`} className="text-indigo-600 hover:underline">
+                      <Link
+                        to={`/servers/${alert.server.id}`}
+                        className="text-indigo-600 hover:underline"
+                      >
                         {alert.server.name}
                       </Link>
                     ) : (
@@ -107,11 +231,23 @@ export default function AlertsPage() {
                   <TableCell className="max-w-md text-muted-foreground">
                     {alert.summary ?? '—'}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelected(alert)
+                        setExplainOpen(true)
+                      }}
+                    >
+                      Explain
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   No {filter === 'ALL' ? '' : filter.toLowerCase()} alerts.
                 </TableCell>
               </TableRow>
@@ -119,6 +255,8 @@ export default function AlertsPage() {
           </TableBody>
         </Table>
       </div>
+
+      <ExplainDialog alert={selected} open={explainOpen} onOpenChange={setExplainOpen} />
     </div>
   )
 }

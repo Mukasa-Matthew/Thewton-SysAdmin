@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/topology', label: 'Topology', end: false },
   { to: '/alerts', label: 'Alerts', end: false },
   { to: '/ssh-keys', label: 'SSH Keys', end: false },
+  { to: '/ai-settings', label: 'AI Settings', end: false },
 ]
 
 export default function AppLayout() {

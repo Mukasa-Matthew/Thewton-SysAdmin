@@ -11,6 +11,7 @@
     "test": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
+    "@aina/ai-core": "workspace:*",
     "@nestjs/common": "latest",
     "@nestjs/core": "latest",
     "@nestjs/jwt": "^11.0.2",

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 
 import AppLayout from '@/components/app-layout'
 import { RequireAuth, RequireSetupComplete } from '@/components/route-guards'
+import AiSettingsPage from '@/pages/ai-settings'
 import AlertsPage from '@/pages/alerts'
 import DashboardPage from '@/pages/dashboard'
 import LoginPage from '@/pages/login'
@@ -38,6 +39,7 @@ function App() {
         <Route path="/topology" element={<TopologyPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
         <Route path="/ssh-keys" element={<SshKeysPage />} />
+        <Route path="/ai-settings" element={<AiSettingsPage />} />
       </Route>
     </Routes>
   )
