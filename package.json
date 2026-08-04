@@ -1,0 +1,12 @@
+{
+  "name": "aina",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "build": "corepack pnpm -r --if-present run build",
+    "lint": "corepack pnpm -r --if-present run lint",
+    "test": "corepack pnpm -r --if-present run test",
+    "dev": "corepack pnpm -r --parallel --if-present run dev"
+  }
+}
