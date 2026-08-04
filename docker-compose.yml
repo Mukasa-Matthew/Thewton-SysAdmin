@@ -1,0 +1,64 @@
+services:
+  postgres:
+    # TimescaleDB image from day one (TimescaleDB features arrive in a later phase).
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      POSTGRES_USER: aina
+      POSTGRES_PASSWORD: aina
+      POSTGRES_DB: aina
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aina -d aina"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    # Single Redis container for local dev, logically separated per the AINA Decision Record:
+    #   DB 0 = live metrics buffer
+    #   DB 1 = BullMQ job queue
+    #   DB 2 = session/RBAC cache
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      PORT: ${AINA_HTTP_PORT:-8080}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://aina:aina@postgres:5432/aina}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      JWT_SECRET: ${JWT_SECRET:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+    ports:
+      - "${AINA_HTTP_PORT:-8080}:${AINA_HTTP_PORT:-8080}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres-data:
+  redis-data:
