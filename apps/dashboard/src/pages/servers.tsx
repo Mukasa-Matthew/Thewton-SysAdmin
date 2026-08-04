@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { hasPermission } from '@/lib/api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -60,6 +61,8 @@ interface ServerFormState {
   groupId: string
   sshKeyId: string
   tagIds: string[]
+  monitoringEnabled: boolean
+  nodeExporterPort: string
 }
 
 const EMPTY_FORM: ServerFormState = {
@@ -71,6 +74,8 @@ const EMPTY_FORM: ServerFormState = {
   groupId: '',
   sshKeyId: '',
   tagIds: [],
+  monitoringEnabled: true,
+  nodeExporterPort: '9100',
 }
 
 function formFromServer(server: Server): ServerFormState {
@@ -83,6 +88,8 @@ function formFromServer(server: Server): ServerFormState {
     groupId: server.groupId ?? '',
     sshKeyId: server.sshKeyId ?? '',
     tagIds: server.tags.map((tag) => tag.id),
+    monitoringEnabled: server.monitoringEnabled,
+    nodeExporterPort: String(server.nodeExporterPort),
   }
 }
 
@@ -217,6 +224,30 @@ function ServerDialog({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-center gap-2 pt-5">
+              <input
+                id="server-monitoring"
+                type="checkbox"
+                checked={form.monitoringEnabled}
+                onChange={(e) => set({ monitoringEnabled: e.target.checked })}
+                className="h-4 w-4 accent-indigo-600"
+              />
+              <Label htmlFor="server-monitoring">Collect metrics (node exporter)</Label>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="server-exporter-port">Node exporter port</Label>
+              <Input
+                id="server-exporter-port"
+                type="number"
+                min={1}
+                max={65535}
+                value={form.nodeExporterPort}
+                onChange={(e) => set({ nodeExporterPort: e.target.value })}
+                disabled={!form.monitoringEnabled}
+              />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -396,6 +427,8 @@ export default function ServersPage() {
     groupId: form.groupId || null,
     sshKeyId: form.sshKeyId || null,
     tagIds: form.tagIds,
+    monitoringEnabled: form.monitoringEnabled,
+    nodeExporterPort: Number.parseInt(form.nodeExporterPort, 10) || 9100,
   })
 
   const runCheck = (server: Server) => {
@@ -478,7 +511,11 @@ export default function ServersPage() {
             ) : servers && servers.length > 0 ? (
               servers.map((server) => (
                 <TableRow key={server.id}>
-                  <TableCell className="font-medium">{server.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link to={`/servers/${server.id}`} className="text-indigo-600 hover:underline">
+                      {server.name}
+                    </Link>
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {server.hostname}
                     {server.port !== 22 ? `:${server.port}` : ''}

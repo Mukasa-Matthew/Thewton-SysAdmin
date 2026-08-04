@@ -7,6 +7,7 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
 import { buildLoggerOptions } from './logging';
 import { PrismaModule } from './prisma/prisma.module';
 import { SetupModule } from './setup/setup.module';
@@ -20,6 +21,7 @@ import { SetupModule } from './setup/setup.module';
     AuthModule,
     SetupModule,
     InventoryModule,
+    MonitoringModule,
   ],
   controllers: [AppController],
   providers: [AppService],

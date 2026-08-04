@@ -1,0 +1,14 @@
+route:
+  receiver: aina-backend
+  group_by: ["alertname", "instance"]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: aina-backend
+    webhook_configs:
+      # AINA persists alerts and shows them in the dashboard. Notification
+      # channels (email, Slack, ...) are wired up in a later phase.
+      - url: http://backend:8080/alerts/webhook
+        send_resolved: true
