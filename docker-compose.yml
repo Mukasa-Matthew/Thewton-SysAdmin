@@ -44,6 +44,9 @@ services:
       # Set real values in .env for any non-local deployment: openssl rand -hex 32
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-in-production}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
+      LOKI_URL: ${LOKI_URL:-http://loki:3100}
+      HEALTH_CHECK_INTERVAL_SECONDS: ${HEALTH_CHECK_INTERVAL_SECONDS:-300}
     ports:
       - "${AINA_HTTP_PORT:-8080}:${AINA_HTTP_PORT:-8080}"
     depends_on:
@@ -61,6 +64,70 @@ services:
     depends_on:
       - backend
 
+  # ---- Monitoring stack (Phase 4) ------------------------------------
+
+  prometheus:
+    build:
+      context: infra/monitoring
+      dockerfile: prometheus.Dockerfile
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  alertmanager:
+    build:
+      context: infra/monitoring
+      dockerfile: alertmanager.Dockerfile
+    volumes:
+      - alertmanager-data:/alertmanager
+    ports:
+      - "9093:9093"
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    command:
+      - --path.rootfs=/host
+    pid: host
+    volumes:
+      # No rslave propagation: Docker Desktop's VM does not support it.
+      - /:/host:ro
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+
+  loki:
+    image: grafana/loki:3.4.1
+    volumes:
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+
+  promtail:
+    build:
+      context: infra/monitoring
+      dockerfile: promtail.Dockerfile
+    command:
+      - -config.file=/etc/promtail/promtail.yml
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
 volumes:
   postgres-data:
   redis-data:
+  prometheus-data:
+  alertmanager-data:
+  loki-data:

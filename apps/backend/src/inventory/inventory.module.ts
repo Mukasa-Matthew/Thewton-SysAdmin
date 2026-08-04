@@ -16,5 +16,6 @@ import { SshKeysService } from './ssh-keys.service';
   imports: [CryptoModule, AuditModule],
   controllers: [ServersController, ServerGroupsController, TagsController, SshKeysController],
   providers: [ServersService, SshKeysService, SshCheckService],
+  exports: [ServersService, SshCheckService],
 })
 export class InventoryModule {}

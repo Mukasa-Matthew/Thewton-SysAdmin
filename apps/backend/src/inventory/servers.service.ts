@@ -64,6 +64,8 @@ export class ServersService {
         description: dto.description ?? null,
         groupId: dto.groupId ?? null,
         sshKeyId: dto.sshKeyId ?? null,
+        monitoringEnabled: dto.monitoringEnabled ?? true,
+        nodeExporterPort: dto.nodeExporterPort ?? 9100,
         tags: dto.tagIds?.length
           ? { create: dto.tagIds.map((tagId) => ({ tagId })) }
           : undefined,
@@ -100,6 +102,8 @@ export class ServersService {
         description: dto.description,
         groupId: dto.groupId,
         sshKeyId: dto.sshKeyId,
+        monitoringEnabled: dto.monitoringEnabled,
+        nodeExporterPort: dto.nodeExporterPort,
         tags: dto.tagIds
           ? { deleteMany: {}, create: dto.tagIds.map((tagId) => ({ tagId })) }
           : undefined,

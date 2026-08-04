@@ -24,6 +24,7 @@ model Organization {
   serverGroups         ServerGroup[]
   tags                 Tag[]
   sshKeys              SshKey[]
+  alerts               Alert[]
 
   @@map("organizations")
 }
@@ -235,6 +236,10 @@ model Server {
   arch          String?
   lastCheckedAt DateTime? @map("last_checked_at")
 
+  // Prometheus scraping (node exporter on the server).
+  monitoringEnabled Boolean @default(true) @map("monitoring_enabled")
+  nodeExporterPort  Int     @default(9100) @map("node_exporter_port")
+
   groupId  String? @map("group_id")
   sshKeyId String? @map("ssh_key_id")
 
@@ -245,6 +250,7 @@ model Server {
   group        ServerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   sshKey       SshKey?      @relation(fields: [sshKeyId], references: [id], onDelete: SetNull)
   tags         ServerTag[]
+  alerts       Alert[]
 
   @@unique([orgId, name])
   @@index([orgId, hostname])
@@ -260,4 +266,34 @@ model ServerTag {
 
   @@id([serverId, tagId])
   @@map("server_tags")
+}
+
+enum AlertStatus {
+  FIRING
+  RESOLVED
+}
+
+/// Alerts pushed by Alertmanager through the webhook receiver.
+model Alert {
+  id          String      @id @default(uuid())
+  orgId       String?     @map("org_id")
+  serverId    String?     @map("server_id")
+  fingerprint String
+  name        String
+  severity    String?
+  status      AlertStatus
+  startsAt    DateTime    @map("starts_at")
+  endsAt      DateTime?   @map("ends_at")
+  summary     String?
+  description String?
+  labels      Json
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  organization Organization? @relation(fields: [orgId], references: [id])
+  server       Server?       @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@unique([fingerprint, startsAt])
+  @@index([orgId, status])
+  @@map("alerts")
 }
