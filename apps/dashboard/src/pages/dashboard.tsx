@@ -17,7 +17,7 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">Overview</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Monitoring, AI diagnostics, and automation arrive in the next phases.
+          Thewton SysAdmin — inventory, monitoring, AI diagnostics, and approval-gated automation.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

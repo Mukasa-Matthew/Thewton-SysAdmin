@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lightweight load smoke test against a running AINA instance.
+# Lightweight load smoke test against a running Thewton SysAdmin instance.
 # Usage:
 #   ./scripts/load-test.sh
 #   BASE_URL=http://localhost:3000/api REQUESTS=200 CONCURRENCY=20 ./scripts/load-test.sh

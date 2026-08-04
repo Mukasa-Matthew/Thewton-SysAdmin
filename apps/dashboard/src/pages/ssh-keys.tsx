@@ -67,7 +67,7 @@ function AddKeyDialog() {
               <DialogTitle>Key created</DialogTitle>
               <DialogDescription>
                 Add this public key to <code>~/.ssh/authorized_keys</code> on every server you
-                want AINA to reach. The private key stays encrypted in AINA and is never shown.
+                want Thewton to reach. The private key stays encrypted in Thewton and is never shown.
               </DialogDescription>
             </DialogHeader>
             {created.publicKey ? (
@@ -173,7 +173,7 @@ export default function SshKeysPage() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">SSH keys</h2>
           <p className="text-sm text-muted-foreground">
-            Credentials AINA uses for agentless server checks. Private keys are encrypted at rest.
+            Credentials Thewton uses for agentless server checks. Private keys are encrypted at rest.
           </p>
         </div>
         {canManage ? <AddKeyDialog /> : null}

@@ -22,7 +22,7 @@ services:
       retries: 10
 
   redis:
-    # Single Redis container for local dev, logically separated per the AINA Decision Record:
+    # Single Redis container for local dev, logically separated per the Thewton Decision Record:
     #   DB 0 = live metrics buffer
     #   DB 1 = BullMQ job queue
     #   DB 2 = session/RBAC cache

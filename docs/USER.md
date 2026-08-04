@@ -1,7 +1,7 @@
-# AINA user guide
+# Thewton SysAdmin — user guide
 
-This guide is for operators who use the dashboard after an administrator has
-completed the setup wizard.
+This guide is for operators who use the Thewton dashboard after an administrator
+has completed the setup wizard.
 
 ## Sign in
 

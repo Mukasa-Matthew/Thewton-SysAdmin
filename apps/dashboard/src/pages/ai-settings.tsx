@@ -210,7 +210,7 @@ function AddProviderDialog() {
         <DialogHeader>
           <DialogTitle>Add AI provider</DialogTitle>
           <DialogDescription>
-            AINA calls a single abstract provider interface. Credentials are encrypted at rest.
+            Thewton calls a single abstract provider interface. Credentials are encrypted at rest.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
@@ -318,7 +318,7 @@ export default function AiSettingsPage() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">AI Settings</h2>
           <p className="text-sm text-muted-foreground">
-            Bring your own AI. AINA never hardcodes a single model backend.
+            Bring your own AI. Thewton never hardcodes a single model backend.
           </p>
         </div>
         <AddProviderDialog />

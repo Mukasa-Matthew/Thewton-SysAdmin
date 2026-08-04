@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and start the AINA stack, then wait until the API is healthy.
+# Build and start the Thewton SysAdmin stack, then wait until the API is healthy.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,7 +20,7 @@ if [[ -f .env ]]; then
   DASHBOARD_PORT="${DASHBOARD_PORT:-3000}"
 fi
 
-echo "Starting AINA (docker compose up -d --build)…"
+echo "Starting Thewton (docker compose up -d --build)…"
 docker compose up -d --build
 
 HEALTH_URL="http://127.0.0.1:${DASHBOARD_PORT}/api/health"
@@ -29,7 +29,7 @@ echo "Waiting for ${HEALTH_URL} …"
 for _ in $(seq 1 90); do
   if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
     echo
-    echo "AINA is up."
+    echo "Thewton is up."
     echo "  Dashboard: http://localhost:${DASHBOARD_PORT}"
     echo "  Health:    ${HEALTH_URL}"
     echo

@@ -1,8 +1,9 @@
 # Installation
 
-AINA is distributed as a git repository (Moodle-style). On a clean Ubuntu server you
-clone the repo, run the install script, start the stack, and finish the in-browser
-setup wizard. No ISO or OVA image is required.
+**Thewton SysAdmin** (short: **Thewton**) is distributed as a git repository
+(Moodle-style). On a clean Ubuntu server you clone the repo, run the install
+script, start the stack, and finish the in-browser setup wizard. No ISO or OVA
+image is required.
 
 ## Requirements
 
@@ -14,8 +15,8 @@ setup wizard. No ISO or OVA image is required.
 ## Clean Ubuntu: clone → wizard
 
 ```sh
-git clone https://github.com/Mukasa-Matthew/Thewton-SysAdmin.git aina
-cd aina
+git clone https://github.com/Mukasa-Matthew/Thewton-SysAdmin.git thewton
+cd thewton
 ./scripts/install.sh              # installs Docker on Ubuntu if missing
 ./scripts/start.sh                # builds and starts the stack
 ```

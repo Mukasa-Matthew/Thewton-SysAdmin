@@ -1,9 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Product brand renamed from AINA to **Thewton** / **Thewton SysAdmin** (user-facing).
+  Internal package names (`@aina/*`) and env prefixes (`AINA_*`) remain for compatibility.
+
 ## 1.0.0 — 2026-08-04
 
-First production-oriented release of AINA (Phases 1–8 + packaging). Enterprise
-identity/HA features (roadmap Phase 9) are intentionally deferred.
+First production-oriented release of **Thewton SysAdmin** (Phases 1–8 + packaging).
+Enterprise identity/HA features (roadmap Phase 9) are intentionally deferred.
 
 ### Added
 

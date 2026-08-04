@@ -1,7 +1,7 @@
 /**
- * Shared structured-logging contract for AINA services.
+ * Shared structured-logging contract for Thewton SysAdmin services.
  *
- * Every log line emitted by an AINA service must be a single JSON object
+ * Every log line emitted by a Thewton service must be a single JSON object
  * containing at minimum: timestamp, level, message, and (for request-scoped
  * logs) a requestId propagated via the x-request-id header.
  */
@@ -12,7 +12,7 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
 
-/** Header used to propagate a request ID across AINA services. */
+/** Header used to propagate a request ID across Thewton services. */
 export const REQUEST_ID_HEADER = 'x-request-id';
 
 /** Arbitrary structured fields attached to a log line. */
@@ -21,7 +21,7 @@ export interface LogContext {
   [key: string]: unknown;
 }
 
-/** Minimal logger contract AINA packages can depend on without pulling in a concrete implementation. */
+/** Minimal logger contract Thewton packages can depend on without pulling in a concrete implementation. */
 export interface AinaLogger {
   trace(message: string, context?: LogContext): void;
   debug(message: string, context?: LogContext): void;
