@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Prisma, Server, ServerGroup, Tag } from '@prisma/client';
 
 import { AuditService } from '../audit/audit.service';
+import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateServerDto, UpdateServerDto } from './inventory.dto';
 
@@ -26,6 +27,7 @@ export class ServersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async list(orgId: string): Promise<ServerView[]> {
@@ -59,13 +61,13 @@ export class ServersService {
         orgId,
         name: dto.name,
         hostname: dto.hostname,
-        port: dto.port ?? 22,
+        port: dto.port ?? this.config.defaultSshPort,
         sshUsername: dto.sshUsername ?? null,
         description: dto.description ?? null,
         groupId: dto.groupId ?? null,
         sshKeyId: dto.sshKeyId ?? null,
         monitoringEnabled: dto.monitoringEnabled ?? true,
-        nodeExporterPort: dto.nodeExporterPort ?? 9100,
+        nodeExporterPort: dto.nodeExporterPort ?? this.config.defaultNodeExporterPort,
         tags: dto.tagIds?.length
           ? { create: dto.tagIds.map((tagId) => ({ tagId })) }
           : undefined,

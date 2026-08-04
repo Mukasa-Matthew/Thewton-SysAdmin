@@ -1,13 +1,17 @@
+# Rendered by the nginx image entrypoint, which runs envsubst over
+# /etc/nginx/templates/*.template using the container environment. Only real
+# environment variables are substituted, so nginx variables ($host, $uri, ...)
+# pass through untouched.
 server {
-    listen 80;
+    listen ${DASHBOARD_LISTEN_PORT};
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
 
     # Proxy API calls to the backend service (strip the /api prefix)
-    location /api/ {
-        proxy_pass http://backend:8080/;
+    location ${DASHBOARD_API_PREFIX}/ {
+        proxy_pass ${AINA_BACKEND_URL}/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -1,17 +1,22 @@
+# Every value below comes from the environment with a local-development
+# default, so no host, port, credential, or threshold is hardcoded.
+# See .env.example for the full list.
+
 services:
   postgres:
     # TimescaleDB image from day one (TimescaleDB features arrive in a later phase).
-    image: timescale/timescaledb:latest-pg17
+    image: ${POSTGRES_IMAGE:-timescale/timescaledb:latest-pg17}
     environment:
-      POSTGRES_USER: aina
-      POSTGRES_PASSWORD: aina
-      POSTGRES_DB: aina
+      POSTGRES_USER: ${POSTGRES_USER:-aina}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aina}
+      POSTGRES_DB: ${POSTGRES_DB:-aina}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aina -d aina"]
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aina} -d ${POSTGRES_DB:-aina}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -21,9 +26,9 @@ services:
     #   DB 0 = live metrics buffer
     #   DB 1 = BullMQ job queue
     #   DB 2 = session/RBAC cache
-    image: redis:7-alpine
+    image: ${REDIS_IMAGE:-redis:7-alpine}
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -37,16 +42,26 @@ services:
       context: .
       dockerfile: apps/backend/Dockerfile
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: ${AINA_HTTP_PORT:-8080}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: ${DATABASE_URL:-postgresql://aina:aina@postgres:5432/aina}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      # Dev-only placeholders (the all-zeros key is intentionally fake).
-      # Set real values in .env for any non-local deployment: openssl rand -hex 32
+      # Dev-only placeholders (the all-zeros key is intentionally fake). The
+      # backend refuses to start with these when NODE_ENV=production.
+      # Generate real values with: openssl rand -hex 32
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-in-production}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-7d}
       PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
       LOKI_URL: ${LOKI_URL:-http://loki:3100}
       HEALTH_CHECK_INTERVAL_SECONDS: ${HEALTH_CHECK_INTERVAL_SECONDS:-300}
+      METRICS_EXCLUDED_FSTYPES: ${METRICS_EXCLUDED_FSTYPES:-tmpfs|overlay|squashfs}
+      SSH_CONNECT_TIMEOUT_MS: ${SSH_CONNECT_TIMEOUT_MS:-8000}
+      DEFAULT_SSH_PORT: ${DEFAULT_SSH_PORT:-22}
+      DEFAULT_NODE_EXPORTER_PORT: ${DEFAULT_NODE_EXPORTER_PORT:-9100}
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN:-}
     ports:
       - "${AINA_HTTP_PORT:-8080}:${AINA_HTTP_PORT:-8080}"
     depends_on:
@@ -59,8 +74,19 @@ services:
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${DASHBOARD_API_PREFIX:-/api}
+        VITE_METRICS_REFRESH_MS: ${DASHBOARD_METRICS_REFRESH_MS:-15000}
+        VITE_LOGS_REFRESH_MS: ${DASHBOARD_LOGS_REFRESH_MS:-10000}
+        VITE_ALERTS_REFRESH_MS: ${DASHBOARD_ALERTS_REFRESH_MS:-15000}
+        VITE_TOPOLOGY_REFRESH_MS: ${DASHBOARD_TOPOLOGY_REFRESH_MS:-30000}
+        VITE_SERVER_REFRESH_MS: ${DASHBOARD_SERVER_REFRESH_MS:-30000}
+    environment:
+      DASHBOARD_LISTEN_PORT: 80
+      DASHBOARD_API_PREFIX: ${DASHBOARD_API_PREFIX:-/api}
+      AINA_BACKEND_URL: ${AINA_BACKEND_URL:-http://backend:8080}
     ports:
-      - "3000:80"
+      - "${DASHBOARD_PORT:-3000}:80"
     depends_on:
       - backend
 
@@ -70,13 +96,28 @@ services:
     build:
       context: infra/monitoring
       dockerfile: prometheus.Dockerfile
+      args:
+        AINA_BACKEND_URL: ${AINA_BACKEND_URL:-http://backend:8080}
+        ALERTMANAGER_TARGET: ${ALERTMANAGER_TARGET:-alertmanager:9093}
+        CADVISOR_TARGET: ${CADVISOR_TARGET:-cadvisor:8080}
+        PROMETHEUS_SCRAPE_INTERVAL: ${PROMETHEUS_SCRAPE_INTERVAL:-15s}
+        PROMETHEUS_EVALUATION_INTERVAL: ${PROMETHEUS_EVALUATION_INTERVAL:-15s}
+        PROMETHEUS_SD_REFRESH_INTERVAL: ${PROMETHEUS_SD_REFRESH_INTERVAL:-30s}
+        ALERT_INSTANCE_DOWN_FOR: ${ALERT_INSTANCE_DOWN_FOR:-2m}
+        ALERT_CPU_THRESHOLD_PERCENT: ${ALERT_CPU_THRESHOLD_PERCENT:-90}
+        ALERT_CPU_FOR: ${ALERT_CPU_FOR:-10m}
+        ALERT_MEMORY_THRESHOLD_PERCENT: ${ALERT_MEMORY_THRESHOLD_PERCENT:-90}
+        ALERT_MEMORY_FOR: ${ALERT_MEMORY_FOR:-10m}
+        ALERT_DISK_THRESHOLD_PERCENT: ${ALERT_DISK_THRESHOLD_PERCENT:-85}
+        ALERT_DISK_FOR: ${ALERT_DISK_FOR:-15m}
+        METRICS_EXCLUDED_FSTYPES: ${METRICS_EXCLUDED_FSTYPES:-tmpfs|overlay|squashfs}
     command:
       - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
     volumes:
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
       - backend
 
@@ -84,13 +125,20 @@ services:
     build:
       context: infra/monitoring
       dockerfile: alertmanager.Dockerfile
+    environment:
+      # Rendered into the config at container start (keeps the token unbaked).
+      AINA_BACKEND_URL: ${AINA_BACKEND_URL:-http://backend:8080}
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN:-}
+      ALERT_GROUP_WAIT: ${ALERT_GROUP_WAIT:-10s}
+      ALERT_GROUP_INTERVAL: ${ALERT_GROUP_INTERVAL:-1m}
+      ALERT_REPEAT_INTERVAL: ${ALERT_REPEAT_INTERVAL:-4h}
     volumes:
       - alertmanager-data:/alertmanager
     ports:
-      - "9093:9093"
+      - "${ALERTMANAGER_PORT:-9093}:9093"
 
   node-exporter:
-    image: prom/node-exporter:v1.9.1
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter:v1.9.1}
     command:
       - --path.rootfs=/host
     pid: host
@@ -99,7 +147,7 @@ services:
       - /:/host:ro
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ${CADVISOR_IMAGE:-gcr.io/cadvisor/cadvisor:v0.49.1}
     privileged: true
     volumes:
       - /:/rootfs:ro
@@ -108,16 +156,19 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
 
   loki:
-    image: grafana/loki:3.4.1
+    image: ${LOKI_IMAGE:-grafana/loki:3.4.1}
     volumes:
       - loki-data:/loki
     ports:
-      - "3100:3100"
+      - "${LOKI_PORT:-3100}:3100"
 
   promtail:
     build:
       context: infra/monitoring
       dockerfile: promtail.Dockerfile
+      args:
+        LOKI_URL: ${LOKI_URL:-http://loki:3100}
+        PROMTAIL_REFRESH_INTERVAL: ${PROMTAIL_REFRESH_INTERVAL:-10s}
     command:
       - -config.file=/etc/promtail/promtail.yml
     volumes:

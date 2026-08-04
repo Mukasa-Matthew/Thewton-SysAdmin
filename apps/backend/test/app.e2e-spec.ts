@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { version as packageVersion } from '../package.json';
 
 describe('Health endpoint', () => {
   let app: INestApplication;
@@ -26,7 +27,7 @@ describe('Health endpoint', () => {
     expect(response.body).toEqual({
       status: 'ok',
       uptime: expect.any(Number),
-      version: '0.1.0',
+      version: packageVersion,
     });
   });
 });

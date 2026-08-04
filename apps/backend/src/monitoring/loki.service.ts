@@ -1,5 +1,7 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 
+import { AppConfigService } from '../config/app-config.service';
+
 export interface LogLine {
   /** Unix timestamp in milliseconds. */
   timestamp: number;
@@ -19,8 +21,10 @@ interface LokiRangeResponse {
 export class LokiService {
   private readonly logger = new Logger(LokiService.name);
 
+  constructor(private readonly config: AppConfigService) {}
+
   private get baseUrl(): string {
-    return process.env.LOKI_URL ?? 'http://loki:3100';
+    return this.config.lokiUrl;
   }
 
   /** Fetches the most recent log lines matching a LogQL stream selector. */

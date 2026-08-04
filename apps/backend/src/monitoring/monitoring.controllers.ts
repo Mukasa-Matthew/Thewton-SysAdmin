@@ -14,6 +14,7 @@ import type { Alert } from '@prisma/client';
 
 import { CurrentUser, Public, RequirePermissions } from '../auth/auth.decorators';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PERMISSIONS } from '../rbac/permissions';
 import { AlertsService, type AlertmanagerWebhookPayload } from './alerts.service';
@@ -75,6 +76,7 @@ export class ServerMetricsController {
     private readonly prisma: PrismaService,
     private readonly prometheus: PrometheusService,
     private readonly loki: LokiService,
+    private readonly config: AppConfigService,
   ) {}
 
   @Get(':id/metrics')
@@ -86,14 +88,18 @@ export class ServerMetricsController {
   ): Promise<ServerMetrics> {
     const server = await this.getServer(user.orgId, id);
     const rangeSec = RANGES[range] ?? RANGES['1h'];
-    const stepSec = Math.max(15, Math.round(rangeSec / 120));
+    const stepSec = Math.max(
+      this.config.metricsMinStepSeconds,
+      Math.round(rangeSec / this.config.metricsResolutionPoints),
+    );
     const end = Math.floor(Date.now() / 1000);
     const start = end - rangeSec;
     const instance = `${server.hostname}:${server.nodeExporterPort}`;
+    const excludedFstypes = this.config.metricsExcludedFstypes;
 
     const cpuQuery = `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="${instance}"}[2m])))`;
     const memQuery = `100 * (1 - node_memory_MemAvailable_bytes{instance="${instance}"} / node_memory_MemTotal_bytes{instance="${instance}"})`;
-    const diskQuery = `max(100 * (1 - node_filesystem_avail_bytes{instance="${instance}",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{instance="${instance}",fstype!~"tmpfs|overlay|squashfs"}))`;
+    const diskQuery = `max(100 * (1 - node_filesystem_avail_bytes{instance="${instance}",fstype!~"${excludedFstypes}"} / node_filesystem_size_bytes{instance="${instance}",fstype!~"${excludedFstypes}"}))`;
 
     const [cpu, memory, disk] = await Promise.all([
       this.prometheus.queryRange(cpuQuery, start, end, stepSec),
@@ -110,11 +116,12 @@ export class ServerMetricsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Query('range') range = '1h',
-    @Query('limit') limit = '100',
+    @Query('limit') limit?: string,
   ): Promise<LogLine[]> {
     const server = await this.getServer(user.orgId, id);
     const rangeSec = RANGES[range] ?? RANGES['1h'];
-    const take = Math.min(Number.parseInt(limit, 10) || 100, 500);
+    const requested = Number.parseInt(limit ?? '', 10) || this.config.logsDefaultLimit;
+    const take = Math.min(requested, this.config.logsMaxLimit);
 
     // Promtail labels each stream with instance = hostname (container name in
     // the local stack), which matches the inventory hostname.
@@ -137,7 +144,10 @@ export class ServerMetricsController {
 
 @Controller('alerts')
 export class AlertsController {
-  constructor(private readonly alerts: AlertsService) {}
+  constructor(
+    private readonly alerts: AlertsService,
+    private readonly config: AppConfigService,
+  ) {}
 
   /**
    * Alertmanager webhook receiver. Public because Alertmanager cannot obtain a
@@ -150,7 +160,7 @@ export class AlertsController {
     @Body() payload: AlertmanagerWebhookPayload,
     @Query('token') token?: string,
   ): Promise<{ ingested: number }> {
-    const expected = process.env.ALERTMANAGER_WEBHOOK_TOKEN;
+    const expected = this.config.alertmanagerWebhookToken;
 
     if (expected && token !== expected) {
       throw new UnauthorizedException('Invalid webhook token');

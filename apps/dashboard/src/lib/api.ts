@@ -1,4 +1,4 @@
-const API_BASE = '/api'
+import { API_BASE_URL } from '@/lib/config'
 
 export class ApiError extends Error {
   readonly status: number
@@ -63,7 +63,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
 
   if (!response.ok) {
     let message = response.statusText

@@ -1,0 +1,41 @@
+# Rendered by prometheus.Dockerfile. Thresholds and durations come from build
+# args so operators can tune them without editing rules. Note that Prometheus
+# templating ({{ $labels... }}) is intentionally left untouched.
+groups:
+  - name: aina-servers
+    rules:
+      - alert: InstanceDown
+        expr: up{job="aina-servers"} == 0
+        for: ${ALERT_INSTANCE_DOWN_FOR}
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.server_name }} is not exposing metrics"
+          description: "Prometheus has been unable to scrape {{ $labels.instance }} for more than ${ALERT_INSTANCE_DOWN_FOR}."
+
+      - alert: HighCpuUsage
+        expr: 100 * (1 - avg by (instance, server_id, server_name, org_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > ${ALERT_CPU_THRESHOLD_PERCENT}
+        for: ${ALERT_CPU_FOR}
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU on {{ $labels.server_name }}"
+          description: "CPU usage on {{ $labels.instance }} has been above ${ALERT_CPU_THRESHOLD_PERCENT}% for ${ALERT_CPU_FOR}."
+
+      - alert: HighMemoryUsage
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > ${ALERT_MEMORY_THRESHOLD_PERCENT}
+        for: ${ALERT_MEMORY_FOR}
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory on {{ $labels.server_name }}"
+          description: "Memory usage on {{ $labels.instance }} has been above ${ALERT_MEMORY_THRESHOLD_PERCENT}% for ${ALERT_MEMORY_FOR}."
+
+      - alert: DiskAlmostFull
+        expr: max by (instance, server_id, server_name, org_id) (100 * (1 - node_filesystem_avail_bytes{fstype!~"${METRICS_EXCLUDED_FSTYPES}"} / node_filesystem_size_bytes{fstype!~"${METRICS_EXCLUDED_FSTYPES}"})) > ${ALERT_DISK_THRESHOLD_PERCENT}
+        for: ${ALERT_DISK_FOR}
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk almost full on {{ $labels.server_name }}"
+          description: "A filesystem on {{ $labels.instance }} is more than ${ALERT_DISK_THRESHOLD_PERCENT}% full."

@@ -1,5 +1,7 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 
+import { AppConfigService } from '../config/app-config.service';
+
 /** A single time series: [unix seconds, value] pairs. */
 export type SeriesPoint = [number, number];
 
@@ -15,8 +17,10 @@ interface PromRangeResponse {
 export class PrometheusService {
   private readonly logger = new Logger(PrometheusService.name);
 
+  constructor(private readonly config: AppConfigService) {}
+
   private get baseUrl(): string {
-    return process.env.PROMETHEUS_URL ?? 'http://prometheus:9090';
+    return this.config.prometheusUrl;
   }
 
   /**
