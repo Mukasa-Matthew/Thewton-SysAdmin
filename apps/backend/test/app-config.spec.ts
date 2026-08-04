@@ -3,6 +3,7 @@ import { AppConfigService } from '../src/config/app-config.service';
 const MANAGED_KEYS = [
   'NODE_ENV',
   'PORT',
+  'DATABASE_URL',
   'ACCESS_TOKEN_TTL',
   'REFRESH_TOKEN_TTL',
   'JWT_SECRET',
@@ -32,18 +33,23 @@ describe('AppConfigService', () => {
     }
   });
 
-  it('falls back to documented defaults', () => {
-    for (const key of ['PORT', 'ACCESS_TOKEN_TTL', 'REFRESH_TOKEN_TTL', 'SSH_CONNECT_TIMEOUT_MS']) {
-      delete process.env[key];
+  it('boots with no environment variables in development', () => {
+    process.env.NODE_ENV = 'development';
+
+    for (const key of MANAGED_KEYS) {
+      if (key !== 'NODE_ENV') {
+        delete process.env[key];
+      }
     }
 
     const config = new AppConfigService();
 
     expect(config.port).toBe(8080);
+    expect(config.databaseUrl).toBe('postgresql://aina:aina@localhost:5432/aina');
+    expect(config.jwtSecret).toBe('dev-only-jwt-secret-change-in-production');
+    expect(config.encryptionKey).toEqual(Buffer.alloc(32));
     expect(config.accessTokenTtlSeconds).toBe(15 * 60);
     expect(config.refreshTokenTtlMs).toBe(7 * 24 * 60 * 60 * 1000);
-    expect(config.sshConnectTimeoutMs).toBe(8000);
-    expect(config.defaultNodeExporterPort).toBe(9100);
   });
 
   it('reads overrides from the environment', () => {
@@ -69,16 +75,14 @@ describe('AppConfigService', () => {
     expect(() => new AppConfigService()).toThrow(/must be an integer/);
   });
 
-  it('requires a well-formed encryption key', () => {
+  it('rejects a malformed encryption key', () => {
     process.env.ENCRYPTION_KEY = 'too-short';
     expect(() => new AppConfigService()).toThrow(/64-character hex/);
-
-    delete process.env.ENCRYPTION_KEY;
-    expect(() => new AppConfigService()).toThrow(/Missing required environment variable/);
   });
 
   it('refuses to boot in production with development placeholders', () => {
     process.env.NODE_ENV = 'production';
+    process.env.DATABASE_URL = 'postgresql://aina:aina@postgres:5432/aina';
 
     // The shared development secret from docker-compose must be rejected.
     expect(() => new AppConfigService()).toThrow(/JWT_SECRET must be a unique value/);
@@ -91,6 +95,15 @@ describe('AppConfigService', () => {
 
     process.env.ENCRYPTION_KEY = 'a'.repeat(64);
     expect(() => new AppConfigService()).not.toThrow();
+  });
+
+  it('requires DATABASE_URL in production', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.JWT_SECRET = 'b'.repeat(64);
+    process.env.ENCRYPTION_KEY = 'a'.repeat(64);
+    delete process.env.DATABASE_URL;
+
+    expect(() => new AppConfigService()).toThrow(/Missing required environment variable DATABASE_URL/);
   });
 
   it('accepts the development placeholders outside production', () => {

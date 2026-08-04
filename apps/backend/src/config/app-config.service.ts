@@ -4,15 +4,21 @@ import { resolve } from 'node:path';
 import { Injectable } from '@nestjs/common';
 
 /**
- * Values that exist purely so `docker compose up` works out of the box. They
- * are rejected when NODE_ENV=production so a real deployment can never boot
- * with a shared, publicly known secret.
+ * Development defaults shared with docker-compose.yml so a fresh clone boots
+ * with no .env file. Rejected when NODE_ENV=production so a real deployment
+ * can never start with a publicly known secret.
  */
+const DEV_JWT_SECRET = 'dev-only-jwt-secret-change-in-production';
+const DEV_ENCRYPTION_KEY =
+  '0000000000000000000000000000000000000000000000000000000000000000';
+/** Local Postgres published by docker compose on the host. */
+const DEV_DATABASE_URL = 'postgresql://aina:aina@localhost:5432/aina';
+
 const INSECURE_DEFAULTS = new Set([
-  'dev-only-jwt-secret-change-in-production',
+  DEV_JWT_SECRET,
   'insecure-dev-secret',
   'test-only-jwt-secret',
-  '0000000000000000000000000000000000000000000000000000000000000000',
+  DEV_ENCRYPTION_KEY,
 ]);
 
 const MIN_PRODUCTION_SECRET_LENGTH = 32;
@@ -108,13 +114,17 @@ export class AppConfigService {
   }
 
   get databaseUrl(): string {
-    return readString('DATABASE_URL');
+    // Production must point at a real database; local / compose runs use the
+    // published Postgres from docker-compose without requiring a .env file.
+    return this.isProduction
+      ? readString('DATABASE_URL')
+      : readString('DATABASE_URL', DEV_DATABASE_URL);
   }
 
   // -- Authentication ---------------------------------------------------
 
   get jwtSecret(): string {
-    return readString('JWT_SECRET');
+    return readString('JWT_SECRET', DEV_JWT_SECRET);
   }
 
   get accessTokenTtlSeconds(): number {
@@ -127,7 +137,11 @@ export class AppConfigService {
 
   /** AES-256-GCM master key for secrets at rest (64 hex chars = 32 bytes). */
   get encryptionKey(): Buffer {
-    return Buffer.from(readString('ENCRYPTION_KEY'), 'hex');
+    return Buffer.from(this.encryptionKeyHex, 'hex');
+  }
+
+  private get encryptionKeyHex(): string {
+    return readString('ENCRYPTION_KEY', DEV_ENCRYPTION_KEY);
   }
 
   // -- Monitoring -------------------------------------------------------
@@ -187,7 +201,7 @@ export class AppConfigService {
   }
 
   private validate(): void {
-    const encryptionKeyHex = readString('ENCRYPTION_KEY');
+    const encryptionKeyHex = this.encryptionKeyHex;
 
     if (!/^[0-9a-fA-F]{64}$/.test(encryptionKeyHex)) {
       throw new Error(
