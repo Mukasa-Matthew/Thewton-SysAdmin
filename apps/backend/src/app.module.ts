@@ -11,6 +11,7 @@ import { MonitoringModule } from './monitoring/monitoring.module';
 import { buildLoggerOptions } from './logging';
 import { PrismaModule } from './prisma/prisma.module';
 import { SetupModule } from './setup/setup.module';
+import { TopologyModule } from './topology/topology.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { SetupModule } from './setup/setup.module';
     SetupModule,
     InventoryModule,
     MonitoringModule,
+    TopologyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

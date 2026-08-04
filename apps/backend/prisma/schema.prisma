@@ -25,6 +25,9 @@ model Organization {
   tags                 Tag[]
   sshKeys              SshKey[]
   alerts               Alert[]
+  infraNodes           InfraNode[]
+  infraEdges           InfraEdge[]
+  discoverySources     DiscoverySource[]
 
   @@map("organizations")
 }
@@ -251,6 +254,7 @@ model Server {
   sshKey       SshKey?      @relation(fields: [sshKeyId], references: [id], onDelete: SetNull)
   tags         ServerTag[]
   alerts       Alert[]
+  infraNodes   InfraNode[]
 
   @@unique([orgId, name])
   @@index([orgId, hostname])
@@ -296,4 +300,83 @@ model Alert {
   @@unique([fingerprint, startsAt])
   @@index([orgId, status])
   @@map("alerts")
+}
+
+enum InfraNodeType {
+  SERVER
+  CONTAINER
+  VM
+  HYPERVISOR
+  NETWORK_DEVICE
+}
+
+enum InfraEdgeType {
+  RUNS_ON
+  CONNECTED_TO
+  MANAGES
+}
+
+/// A vertex in the infrastructure topology graph. Server nodes are synced
+/// from the inventory; other nodes come from discovery (Docker, Proxmox, ...).
+model InfraNode {
+  id         String        @id @default(uuid())
+  orgId      String        @map("org_id")
+  type       InfraNodeType
+  name       String
+  /// Stable identity across discovery runs, e.g. "server:<id>",
+  /// "docker:<serverId>:<containerId>", "proxmox:<sourceId>:qemu/<vmid>".
+  externalId String        @map("external_id")
+  metadata   Json?
+  serverId   String?       @map("server_id")
+  sourceId   String?       @map("source_id")
+  lastSeenAt DateTime      @default(now()) @map("last_seen_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  organization Organization     @relation(fields: [orgId], references: [id])
+  server       Server?          @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  source       DiscoverySource? @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  edgesFrom    InfraEdge[]      @relation("edgeFrom")
+  edgesTo      InfraEdge[]      @relation("edgeTo")
+
+  @@unique([orgId, externalId])
+  @@index([orgId, type])
+  @@map("infra_nodes")
+}
+
+model InfraEdge {
+  id     String        @id @default(uuid())
+  orgId  String        @map("org_id")
+  type   InfraEdgeType
+  fromId String        @map("from_id")
+  toId   String        @map("to_id")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  from         InfraNode    @relation("edgeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to           InfraNode    @relation("edgeTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, type])
+  @@map("infra_edges")
+}
+
+enum DiscoverySourceType {
+  PROXMOX
+}
+
+/// External systems AINA can enumerate for topology (Proxmox now; VMware,
+/// Hyper-V, and SNMP arrive as further providers). Credentials are encrypted.
+model DiscoverySource {
+  id              String              @id @default(uuid())
+  orgId           String              @map("org_id")
+  name            String
+  type            DiscoverySourceType
+  encryptedConfig String              @map("encrypted_config")
+  lastRunAt       DateTime?           @map("last_run_at")
+  lastRunStatus   String?             @map("last_run_status")
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  nodes        InfraNode[]
+
+  @@unique([orgId, name])
+  @@map("discovery_sources")
 }
