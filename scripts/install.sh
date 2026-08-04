@@ -96,22 +96,37 @@ if [[ "$PRODUCTION" -eq 1 ]]; then
     POSTGRES_PASSWORD="$(openssl rand -hex 16)"
 
     cp .env.example .env
-    # Portable in-place edits without relying on GNU sed -i differences.
-    python3 - <<PY
+    # Pass generated values via the environment (quoted heredoc — no shell expansion).
+    JWT_SECRET="$JWT_SECRET" \
+    ENCRYPTION_KEY="$ENCRYPTION_KEY" \
+    POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+    python3 <<'PY'
+import os
+import re
 from pathlib import Path
+
+jwt = os.environ["JWT_SECRET"]
+enc = os.environ["ENCRYPTION_KEY"]
+pg = os.environ["POSTGRES_PASSWORD"]
 path = Path(".env")
 text = path.read_text()
-replacements = {
-    "NODE_ENV=development": "NODE_ENV=production",
-    "JWT_SECRET=replace-with-random-secret": f"JWT_SECRET=${JWT_SECRET}",
-    "ENCRYPTION_KEY=replace-with-64-hex-character-key": f"ENCRYPTION_KEY=${ENCRYPTION_KEY}",
-    "POSTGRES_PASSWORD=aina": f"POSTGRES_PASSWORD=${POSTGRES_PASSWORD}",
-    "DATABASE_URL=postgresql://aina:aina@postgres:5432/aina": f"DATABASE_URL=postgresql://aina:${POSTGRES_PASSWORD}@postgres:5432/aina",
-}
-for old, new in replacements.items():
-    if old not in text:
-        raise SystemExit(f"Expected line missing from .env.example: {old}")
-    text = text.replace(old, new, 1)
+
+def must_sub(pattern: str, repl: str, label: str) -> None:
+    global text
+    updated, count = re.subn(pattern, repl, text, count=1, flags=re.M)
+    if count != 1:
+        raise SystemExit(f"Expected to update {label} in .env.example")
+    text = updated
+
+must_sub(r"^NODE_ENV=development$", "NODE_ENV=production", "NODE_ENV")
+must_sub(r"^JWT_SECRET=.*$", f"JWT_SECRET={jwt}", "JWT_SECRET")
+must_sub(r"^ENCRYPTION_KEY=.*$", f"ENCRYPTION_KEY={enc}", "ENCRYPTION_KEY")
+must_sub(r"^POSTGRES_PASSWORD=.*$", f"POSTGRES_PASSWORD={pg}", "POSTGRES_PASSWORD")
+must_sub(
+    r"^DATABASE_URL=postgresql://[^:]+:[^@]+@postgres:5432/aina$",
+    f"DATABASE_URL=postgresql://aina:{pg}@postgres:5432/aina",
+    "DATABASE_URL",
+)
 path.write_text(text)
 print("Wrote .env with production secrets (NODE_ENV=production).")
 PY
