@@ -200,6 +200,16 @@ export class AppConfigService {
     return readInt('DEFAULT_NODE_EXPORTER_PORT', 9100);
   }
 
+  // -- Automation -------------------------------------------------------
+
+  get automationSshTimeoutMs(): number {
+    return readInt('AUTOMATION_SSH_TIMEOUT_MS', 60_000);
+  }
+
+  get automationScriptMaxChars(): number {
+    return readInt('AUTOMATION_SCRIPT_MAX_CHARS', 500);
+  }
+
   private validate(): void {
     const encryptionKeyHex = this.encryptionKeyHex;
 
@@ -227,6 +237,8 @@ export class AppConfigService {
       String(this.sshConnectTimeoutMs),
       String(this.defaultSshPort),
       String(this.defaultNodeExporterPort),
+      String(this.automationSshTimeoutMs),
+      String(this.automationScriptMaxChars),
     ];
 
     if (checked.some((value) => value.length === 0)) {

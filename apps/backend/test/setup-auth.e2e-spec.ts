@@ -21,7 +21,8 @@ describe('Setup wizard and authentication (e2e)', () => {
     // Reset the test database so the suite always starts from a fresh install.
     const prisma = new PrismaClient();
     await prisma.$executeRawUnsafe(`
-      TRUNCATE TABLE knowledge_base_entries, incidents, incident_patterns,
+      TRUNCATE TABLE automation_execution_logs, automation_rollback_snapshots, automation_actions,
+        knowledge_base_entries, incidents, incident_patterns,
         audit_logs, refresh_tokens, role_permissions, permissions, users, roles,
         ai_provider_configs, notification_channels, system_settings, organizations CASCADE
     `);

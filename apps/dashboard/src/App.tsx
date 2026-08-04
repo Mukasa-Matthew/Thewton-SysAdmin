@@ -4,6 +4,7 @@ import AppLayout from '@/components/app-layout'
 import { RequireAuth, RequireSetupComplete } from '@/components/route-guards'
 import AiSettingsPage from '@/pages/ai-settings'
 import AlertsPage from '@/pages/alerts'
+import AutomationPage from '@/pages/automation'
 import DashboardPage from '@/pages/dashboard'
 import LoginPage from '@/pages/login'
 import MemoryPage from '@/pages/memory'
@@ -40,6 +41,7 @@ function App() {
         <Route path="/topology" element={<TopologyPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
         <Route path="/memory" element={<MemoryPage />} />
+        <Route path="/automation" element={<AutomationPage />} />
         <Route path="/ssh-keys" element={<SshKeysPage />} />
         <Route path="/ai-settings" element={<AiSettingsPage />} />
       </Route>

@@ -98,7 +98,8 @@ describe('AI Orchestrator (e2e)', () => {
 
     const prisma = new PrismaClient();
     await prisma.$executeRawUnsafe(`
-      TRUNCATE TABLE knowledge_base_entries, incidents, incident_patterns,
+      TRUNCATE TABLE automation_execution_logs, automation_rollback_snapshots, automation_actions,
+        knowledge_base_entries, incidents, incident_patterns,
         alerts, infra_edges, infra_nodes, discovery_sources,
         server_tags, servers, server_groups, tags, ssh_keys,
         audit_logs, refresh_tokens, role_permissions, permissions, users, roles,
