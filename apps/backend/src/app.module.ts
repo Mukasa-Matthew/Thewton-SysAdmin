@@ -9,6 +9,7 @@ import { AiModule } from './ai/ai.module';
 import { AppConfigModule } from './config/config.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { MemoryModule } from './memory/memory.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 import { buildLoggerOptions } from './logging';
 import { PrismaModule } from './prisma/prisma.module';
@@ -27,6 +28,7 @@ import { TopologyModule } from './topology/topology.module';
     InventoryModule,
     MonitoringModule,
     TopologyModule,
+    MemoryModule,
     AiModule,
   ],
   controllers: [AppController],

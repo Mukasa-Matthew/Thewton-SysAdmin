@@ -28,6 +28,9 @@ model Organization {
   infraNodes           InfraNode[]
   infraEdges           InfraEdge[]
   discoverySources     DiscoverySource[]
+  incidents            Incident[]
+  knowledgeBaseEntries KnowledgeBaseEntry[]
+  incidentPatterns     IncidentPattern[]
 
   @@map("organizations")
 }
@@ -43,10 +46,11 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   lastLoginAt  DateTime? @map("last_login_at")
 
-  organization  Organization   @relation(fields: [orgId], references: [id])
-  role          Role?          @relation(fields: [roleId], references: [id])
-  refreshTokens RefreshToken[]
-  auditLogs     AuditLog[]
+  organization         Organization         @relation(fields: [orgId], references: [id])
+  role                 Role?                @relation(fields: [roleId], references: [id])
+  refreshTokens        RefreshToken[]
+  auditLogs            AuditLog[]
+  approvedKnowledge    KnowledgeBaseEntry[] @relation("KnowledgeApprover")
 
   @@index([orgId, email])
   @@map("users")
@@ -252,9 +256,12 @@ model Server {
   organization Organization @relation(fields: [orgId], references: [id])
   group        ServerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   sshKey       SshKey?      @relation(fields: [sshKeyId], references: [id], onDelete: SetNull)
-  tags         ServerTag[]
-  alerts       Alert[]
-  infraNodes   InfraNode[]
+  tags                 ServerTag[]
+  alerts               Alert[]
+  infraNodes           InfraNode[]
+  incidents            Incident[]
+  knowledgeBaseEntries KnowledgeBaseEntry[]
+  incidentPatterns     IncidentPattern[]
 
   @@unique([orgId, name])
   @@index([orgId, hostname])
@@ -296,10 +303,99 @@ model Alert {
 
   organization Organization? @relation(fields: [orgId], references: [id])
   server       Server?       @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  incidents    Incident[]
 
   @@unique([fingerprint, startsAt])
   @@index([orgId, status])
   @@map("alerts")
+}
+
+enum IncidentOutcome {
+  OPEN
+  RESOLVED
+  FAILED
+  REJECTED
+}
+
+enum TimeBucket {
+  BACKUP_WINDOW
+  BUSINESS_HOURS
+  OFF_HOURS
+  UNKNOWN
+}
+
+/// Operational memory: one diagnosis (and later resolution) for an alert/event.
+/// Hybrid retrieval filters on serverId + alertType + timeBucket, then ranks
+/// narrative_text with PostgreSQL full-text / pg_trgm (see migration).
+model Incident {
+  id                   String          @id @default(uuid())
+  orgId                String          @map("org_id")
+  serverId             String?         @map("server_id")
+  alertId              String?         @map("alert_id")
+  alertType            String          @map("alert_type")
+  timeBucket           TimeBucket      @default(UNKNOWN) @map("time_bucket")
+  narrativeText        String          @map("narrative_text")
+  rootCause            String?         @map("root_cause")
+  recommendedFix       String?         @map("recommended_fix")
+  resolutionNotes      String?         @map("resolution_notes")
+  outcome              IncidentOutcome @default(OPEN)
+  confidenceEvidence   Json?           @map("confidence_evidence")
+  confidenceScore      Float?          @map("confidence_score")
+  /// Reserved for a future distillation job that folds near-duplicates.
+  mergedIntoPatternId  String?         @map("merged_into_pattern_id")
+  diagnosedAt          DateTime        @default(now()) @map("diagnosed_at")
+  resolvedAt           DateTime?       @map("resolved_at")
+  createdAt            DateTime        @default(now()) @map("created_at")
+
+  organization         Organization         @relation(fields: [orgId], references: [id])
+  server               Server?              @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  alert                Alert?               @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  knowledgeBaseEntries KnowledgeBaseEntry[]
+
+  @@index([orgId, serverId, alertType])
+  @@index([orgId, diagnosedAt])
+  @@index([orgId, outcome])
+  @@map("incidents")
+}
+
+model KnowledgeBaseEntry {
+  id               String   @id @default(uuid())
+  orgId            String   @map("org_id")
+  serverId         String?  @map("server_id")
+  alertType        String?  @map("alert_type")
+  title            String
+  body             String
+  sourceIncidentId String?  @map("source_incident_id")
+  approvedByUserId String?  @map("approved_by_user_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization   Organization @relation(fields: [orgId], references: [id])
+  server         Server?      @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  sourceIncident Incident?    @relation(fields: [sourceIncidentId], references: [id], onDelete: SetNull)
+  approvedBy     User?        @relation("KnowledgeApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, alertType])
+  @@map("knowledge_base_entries")
+}
+
+/// Lightweight recurring-pattern aggregate updated when incidents are recorded.
+model IncidentPattern {
+  id              String   @id @default(uuid())
+  orgId           String   @map("org_id")
+  alertType       String   @map("alert_type")
+  serverId        String?  @map("server_id")
+  fingerprint     String
+  occurrenceCount Int      @default(1) @map("occurrence_count")
+  lastSeenAt      DateTime @default(now()) @map("last_seen_at")
+  sampleNarrative String   @map("sample_narrative")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  server       Server?      @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, fingerprint])
+  @@index([orgId, alertType])
+  @@map("incident_patterns")
 }
 
 enum InfraNodeType {

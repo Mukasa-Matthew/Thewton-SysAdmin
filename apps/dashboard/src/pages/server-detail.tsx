@@ -75,7 +75,7 @@ export default function ServerDetailPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-semibold tracking-tight">{server?.name ?? '…'}</h2>
             {server ? (
               <Badge
@@ -123,6 +123,11 @@ export default function ServerDetailPage() {
           {canDiscover ? (
             <Button variant="outline" size="sm" disabled={discoverDocker.isPending} onClick={runDiscovery}>
               {discoverDocker.isPending ? 'Discovering…' : 'Discover containers'}
+            </Button>
+          ) : null}
+          {id ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/memory?tab=timeline&serverId=${id}`}>View timeline</Link>
             </Button>
           ) : null}
           <Button variant="outline" size="sm" asChild>

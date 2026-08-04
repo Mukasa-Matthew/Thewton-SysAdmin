@@ -1,3 +1,4 @@
+import type { ConfidenceEvidence, PriorIncidentRef } from './confidence';
 import type {
   AlertContext,
   AnalysisContext,
@@ -8,17 +9,29 @@ import type {
   TopologyNeighbor,
 } from './types';
 
+export interface KnowledgeSnippet {
+  id: string;
+  title: string;
+  body: string;
+  alertType?: string | null;
+}
+
 export interface AlertPromptInput {
   alert: AlertContext;
   server?: ServerContext | null;
   metrics?: MetricSnapshot[];
   logs?: LogSnippet[];
   topology?: TopologyNeighbor[];
+  /** Historical incidents retrieved by the memory layer. */
+  priorIncidents?: PriorIncidentRef[];
+  knowledgeEntries?: KnowledgeSnippet[];
+  confidenceEvidence?: ConfidenceEvidence;
 }
 
 const SYSTEM_PROMPT = `You are AINA, an infrastructure intelligence assistant.
-Explain alerts using ONLY the provided metrics, logs, and topology context.
+Explain alerts using ONLY the provided metrics, logs, topology, historical incidents, and knowledge-base context.
 Do not invent hosts, metrics, or incidents that are not in the context.
+When confidence evidence is provided, cite those numbers and prior incidents — never invent a confidence percentage.
 Respond with a single JSON object (no markdown fences) using this shape:
 {
   "summary": "one-sentence plain-language summary",
@@ -67,6 +80,33 @@ export function buildAlertPrompt(input: AlertPromptInput): AnalysisContext {
     }
   } else {
     sections.push('## Topology neighborhood\n(none available)');
+  }
+
+  if (input.priorIncidents?.length) {
+    sections.push('## Historical incidents');
+    for (const prior of input.priorIncidents.slice(0, 8)) {
+      sections.push(
+        `- [${prior.id}] ${prior.diagnosedAt} type=${prior.alertType} outcome=${prior.outcome} bucket=${prior.timeBucket}` +
+          `\n  cause=${prior.rootCause ?? 'n/a'}` +
+          `\n  ${prior.narrativeText.slice(0, 400)}`,
+      );
+    }
+  } else {
+    sections.push('## Historical incidents\n(none available)');
+  }
+
+  if (input.knowledgeEntries?.length) {
+    sections.push('## Knowledge base');
+    for (const entry of input.knowledgeEntries.slice(0, 6)) {
+      sections.push(`- ${entry.title}: ${entry.body.slice(0, 400)}`);
+    }
+  } else {
+    sections.push('## Knowledge base\n(none available)');
+  }
+
+  if (input.confidenceEvidence) {
+    sections.push('## Confidence evidence (authoritative — cite, do not invent)');
+    sections.push(JSON.stringify(input.confidenceEvidence, null, 2));
   }
 
   const messages: ChatMessage[] = [
