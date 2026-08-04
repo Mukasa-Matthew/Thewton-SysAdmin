@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  country   String?
+  timezone  String   @default("UTC")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users                User[]
+  roles                Role[]
+  aiProviderConfigs    AiProviderConfig[]
+  notificationChannels NotificationChannel[]
+  auditLogs            AuditLog[]
+  refreshTokens        RefreshToken[]
+
+  @@map("organizations")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  orgId        String    @map("org_id")
+  username     String    @unique
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  isSuperAdmin Boolean   @default(false) @map("is_super_admin")
+  roleId       String?   @map("role_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  organization  Organization   @relation(fields: [orgId], references: [id])
+  role          Role?          @relation(fields: [roleId], references: [id])
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+
+  @@index([orgId, email])
+  @@map("users")
+}
+
+model Role {
+  id          String  @id @default(uuid())
+  orgId       String  @map("org_id")
+  name        String
+  description String?
+  isSystem    Boolean @default(false) @map("is_system")
+
+  organization Organization     @relation(fields: [orgId], references: [id])
+  users        User[]
+  permissions  RolePermission[]
+
+  @@unique([orgId, name])
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  key         String  @unique
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  orgId     String    @map("org_id")
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, userId])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  orgId       String?  @map("org_id")
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  details     Json?
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  organization Organization? @relation(fields: [orgId], references: [id])
+  actor        User?         @relation(fields: [actorUserId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@map("audit_logs")
+}
+
+enum AiProviderType {
+  OLLAMA
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  AZURE_OPENAI
+  CUSTOM
+}
+
+model AiProviderConfig {
+  id              String         @id @default(uuid())
+  orgId           String         @map("org_id")
+  type            AiProviderType
+  name            String
+  isDefault       Boolean        @default(false) @map("is_default")
+  encryptedConfig String         @map("encrypted_config")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("ai_provider_configs")
+}
+
+enum NotificationChannelType {
+  SMTP
+  SLACK
+  TELEGRAM
+  WHATSAPP
+}
+
+model NotificationChannel {
+  id              String                  @id @default(uuid())
+  orgId           String                  @map("org_id")
+  type            NotificationChannelType
+  name            String
+  encryptedConfig String                  @map("encrypted_config")
+  createdAt       DateTime                @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("notification_channels")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
