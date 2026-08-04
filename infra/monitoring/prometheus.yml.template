@@ -1,0 +1,30 @@
+# Rendered by prometheus.Dockerfile; every ${VAR} comes from a build arg that
+# docker-compose feeds from the environment. Do not edit the rendered copy.
+global:
+  scrape_interval: ${PROMETHEUS_SCRAPE_INTERVAL}
+  evaluation_interval: ${PROMETHEUS_EVALUATION_INTERVAL}
+
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["${ALERTMANAGER_TARGET}"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["${PROMETHEUS_SELF_TARGET}"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["${CADVISOR_TARGET}"]
+
+  # Registered AINA servers (node exporter targets). The backend exposes the
+  # inventory as Prometheus HTTP service discovery, attaching server_id /
+  # server_name / org_id labels to every target.
+  - job_name: aina-servers
+    http_sd_configs:
+      - url: ${AINA_BACKEND_URL}/metrics/sd
+        refresh_interval: ${PROMETHEUS_SD_REFRESH_INTERVAL}

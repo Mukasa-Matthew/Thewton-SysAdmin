@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 
+import { AppConfigService } from '../config/app-config.service';
 import { SshCheckService } from '../inventory/ssh-check.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -18,12 +19,13 @@ export class HealthSchedulerService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sshCheck: SshCheckService,
+    private readonly config: AppConfigService,
   ) {}
 
   onModuleInit(): void {
-    const intervalSec = Number.parseInt(process.env.HEALTH_CHECK_INTERVAL_SECONDS ?? '300', 10);
+    const intervalSec = this.config.healthCheckIntervalSeconds;
 
-    if (!Number.isFinite(intervalSec) || intervalSec <= 0) {
+    if (intervalSec <= 0) {
       this.logger.log('Health-check scheduler disabled (HEALTH_CHECK_INTERVAL_SECONDS <= 0)');
       return;
     }

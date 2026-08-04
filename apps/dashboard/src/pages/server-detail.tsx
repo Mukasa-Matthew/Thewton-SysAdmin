@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api, ApiError, hasPermission } from '@/lib/api'
+import { REFRESH_INTERVALS } from '@/lib/config'
 import type { Server } from '@/lib/inventory'
 import { useServerLogs, useServerMetrics, type MetricsRange } from '@/lib/monitoring'
 import { useDiscoverDocker } from '@/lib/topology'
@@ -52,7 +53,7 @@ export default function ServerDetailPage() {
   const { data: server } = useQuery({
     queryKey: ['server', id],
     queryFn: () => api<Server>(`/servers/${id}`),
-    refetchInterval: 30_000,
+    refetchInterval: REFRESH_INTERVALS.server,
   })
   const { data: metrics, error: metricsError } = useServerMetrics(id, range)
   const discoverDocker = useDiscoverDocker()

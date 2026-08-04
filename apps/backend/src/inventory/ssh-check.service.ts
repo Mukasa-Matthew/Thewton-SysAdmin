@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Client } from 'ssh2';
 
+import { AppConfigService } from '../config/app-config.service';
 import { ServersService, type ServerView } from './servers.service';
 import { SshKeysService } from './ssh-keys.service';
 
@@ -14,7 +15,6 @@ export interface CheckResult {
 }
 
 const DETECT_COMMAND = 'cat /etc/os-release 2>/dev/null; echo "---AINA---"; uname -r; uname -m';
-const CONNECT_TIMEOUT_MS = 8000;
 
 /** Parses `/etc/os-release` + `uname` output produced by DETECT_COMMAND. */
 export function parseDetectOutput(output: string): Pick<
@@ -52,6 +52,7 @@ export class SshCheckService {
   constructor(
     private readonly servers: ServersService,
     private readonly sshKeys: SshKeysService,
+    private readonly config: AppConfigService,
   ) {}
 
   /** Connects to the server over SSH, detects OS metadata, and persists the result. */
@@ -119,7 +120,7 @@ export class SshCheckService {
         .on('error', (err) => {
           reject(err);
         })
-        .connect({ ...connection, readyTimeout: CONNECT_TIMEOUT_MS });
+        .connect({ ...connection, readyTimeout: this.config.sshConnectTimeoutMs });
     });
   }
 }

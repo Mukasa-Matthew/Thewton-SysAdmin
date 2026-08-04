@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
+import { REFRESH_INTERVALS } from '@/lib/config'
 
 export type InfraNodeType = 'SERVER' | 'CONTAINER' | 'VM' | 'HYPERVISOR' | 'NETWORK_DEVICE'
 
@@ -39,7 +40,7 @@ export function useTopology() {
   return useQuery({
     queryKey: ['topology'],
     queryFn: () => api<TopologyGraph>('/topology'),
-    refetchInterval: 30_000,
+    refetchInterval: REFRESH_INTERVALS.topology,
   })
 }
 

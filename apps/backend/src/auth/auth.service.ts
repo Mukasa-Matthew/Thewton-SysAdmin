@@ -5,10 +5,9 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 
 import { AuditService } from '../audit/audit.service';
+import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AccessTokenPayload, TokenPair } from './auth.types';
-
-const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface LoginResult extends TokenPair {
   user: {
@@ -27,6 +26,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async login(identifier: string, password: string, ipAddress?: string): Promise<LoginResult> {
@@ -137,7 +137,7 @@ export class AuthService {
         userId,
         orgId,
         tokenHash: this.hashToken(token),
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        expiresAt: new Date(Date.now() + this.config.refreshTokenTtlMs),
       },
     });
 

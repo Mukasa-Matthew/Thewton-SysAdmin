@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
+import { AppConfigService } from './config/app-config.service';
+
 @Injectable()
 export class AppService {
   constructor(
     @InjectPinoLogger(AppService.name)
     private readonly logger: PinoLogger,
+    private readonly config: AppConfigService,
   ) {}
 
   getHealth(): { status: 'ok'; uptime: number; version: string } {
@@ -14,7 +17,7 @@ export class AppService {
     return {
       status: 'ok',
       uptime: process.uptime(),
-      version: process.env.npm_package_version ?? '0.1.0',
+      version: this.config.appVersion,
     };
   }
 }
