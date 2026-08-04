@@ -35,6 +35,11 @@ export function getSessionUser(): SessionUser | null {
   return raw ? (JSON.parse(raw) as SessionUser) : null
 }
 
+/** True when the signed-in user holds the given permission. */
+export function hasPermission(permission: string): boolean {
+  return getSessionUser()?.permissions.includes(permission) ?? false
+}
+
 export function storeSession(tokens: { accessToken: string; refreshToken: string }, user?: SessionUser): void {
   localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken)
   localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken)

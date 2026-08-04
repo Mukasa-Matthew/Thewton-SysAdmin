@@ -1,45 +1,65 @@
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
-import { Button } from '@/components/ui/button'
-import { api, clearSession, getRefreshToken, getSessionUser } from '@/lib/api'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useServers, useSshKeys } from '@/lib/inventory'
 
 export default function DashboardPage() {
-  const navigate = useNavigate()
-  const user = getSessionUser()
+  const { data: servers } = useServers()
+  const { data: sshKeys } = useSshKeys()
 
-  const logout = async () => {
-    const refreshToken = getRefreshToken()
-    if (refreshToken) {
-      try {
-        await api('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) })
-      } catch {
-        // Token may already be expired; clear the local session regardless.
-      }
-    }
-    clearSession()
-    navigate('/login', { replace: true })
-  }
+  const reachable = servers?.filter((s) => s.status === 'REACHABLE').length ?? 0
+  const unreachable = servers?.filter((s) => s.status === 'UNREACHABLE').length ?? 0
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b px-6 py-4">
-        <h1 className="text-lg font-semibold tracking-tight text-indigo-600">AINA</h1>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground">
-            {user ? `${user.username} — ${user.role ?? 'No role'}` : ''}
-          </span>
-          <Button variant="outline" size="sm" onClick={logout}>
-            Sign out
-          </Button>
-        </div>
-      </header>
-      <section className="p-6">
-        <h2 className="text-2xl font-semibold tracking-tight">Welcome to AINA</h2>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          Your instance is configured. Infrastructure inventory, monitoring, and AI diagnostics
-          arrive in the next phases.
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">Overview</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Monitoring, AI diagnostics, and automation arrive in the next phases.
         </p>
-      </section>
-    </main>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Servers</CardDescription>
+            <CardTitle className="text-3xl">{servers?.length ?? '—'}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link to="/servers" className="text-sm text-indigo-600 hover:underline">
+              Manage inventory
+            </Link>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Reachable</CardDescription>
+            <CardTitle className="text-3xl text-emerald-600">{reachable}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">Passing SSH checks</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Unreachable</CardDescription>
+            <CardTitle className="text-3xl text-red-600">{unreachable}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">Failing SSH checks</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>SSH keys</CardDescription>
+            <CardTitle className="text-3xl">{sshKeys?.length ?? '—'}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link to="/ssh-keys" className="text-sm text-indigo-600 hover:underline">
+              Manage keys
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   )
 }
