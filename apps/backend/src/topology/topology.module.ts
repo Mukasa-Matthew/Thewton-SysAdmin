@@ -22,5 +22,6 @@ import { TopologyService } from './topology.service';
     ProxmoxDiscoveryService,
     DiscoverySourcesService,
   ],
+  exports: [TopologyService],
 })
 export class TopologyModule {}
