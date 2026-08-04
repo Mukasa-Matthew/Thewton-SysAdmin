@@ -6,9 +6,10 @@ import { MetricChart } from '@/components/metric-chart'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, hasPermission } from '@/lib/api'
 import type { Server } from '@/lib/inventory'
 import { useServerLogs, useServerMetrics, type MetricsRange } from '@/lib/monitoring'
+import { useDiscoverDocker } from '@/lib/topology'
 
 const RANGES: MetricsRange[] = ['15m', '1h', '6h', '24h']
 
@@ -46,6 +47,7 @@ function LogsPanel({ serverId }: { serverId: string }) {
 export default function ServerDetailPage() {
   const { id = '' } = useParams()
   const [range, setRange] = useState<MetricsRange>('1h')
+  const [discoverMessage, setDiscoverMessage] = useState<string | null>(null)
 
   const { data: server } = useQuery({
     queryKey: ['server', id],
@@ -53,6 +55,20 @@ export default function ServerDetailPage() {
     refetchInterval: 30_000,
   })
   const { data: metrics, error: metricsError } = useServerMetrics(id, range)
+  const discoverDocker = useDiscoverDocker()
+  const canDiscover = hasPermission('servers.manage') && !!server?.sshKeyId && !!server?.sshUsername
+
+  const runDiscovery = () => {
+    setDiscoverMessage(null)
+    discoverDocker.mutate(id, {
+      onSuccess: (result) =>
+        setDiscoverMessage(
+          `Discovered ${result.discovered} container(s). See the Topology page for the graph.`,
+        ),
+      onError: (error) =>
+        setDiscoverMessage(error instanceof Error ? error.message : 'Discovery failed'),
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -103,11 +119,22 @@ export default function ServerDetailPage() {
               </button>
             ))}
           </div>
+          {canDiscover ? (
+            <Button variant="outline" size="sm" disabled={discoverDocker.isPending} onClick={runDiscovery}>
+              {discoverDocker.isPending ? 'Discovering…' : 'Discover containers'}
+            </Button>
+          ) : null}
           <Button variant="outline" size="sm" asChild>
             <Link to="/servers">Back to servers</Link>
           </Button>
         </div>
       </div>
+
+      {discoverMessage ? (
+        <Alert>
+          <AlertDescription>{discoverMessage}</AlertDescription>
+        </Alert>
+      ) : null}
 
       {metricsError instanceof ApiError ? (
         <Alert>

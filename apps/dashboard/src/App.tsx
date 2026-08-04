@@ -9,6 +9,7 @@ import ServerDetailPage from '@/pages/server-detail'
 import ServersPage from '@/pages/servers'
 import SetupPage from '@/pages/setup'
 import SshKeysPage from '@/pages/ssh-keys'
+import TopologyPage from '@/pages/topology'
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/servers" element={<ServersPage />} />
         <Route path="/servers/:id" element={<ServerDetailPage />} />
+        <Route path="/topology" element={<TopologyPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
         <Route path="/ssh-keys" element={<SshKeysPage />} />
       </Route>
