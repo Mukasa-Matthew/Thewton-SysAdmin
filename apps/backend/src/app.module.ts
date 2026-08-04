@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { AiModule } from './ai/ai.module';
+import { AutomationModule } from './automation/automation.module';
 import { AppConfigModule } from './config/config.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { InventoryModule } from './inventory/inventory.module';
@@ -30,6 +31,7 @@ import { TopologyModule } from './topology/topology.module';
     TopologyModule,
     MemoryModule,
     AiModule,
+    AutomationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

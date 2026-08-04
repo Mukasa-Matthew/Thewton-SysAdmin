@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, hasPermission } from '@/lib/api'
+import { ProposeRemediationButton } from '@/pages/automation'
 import {
   useApproveIncident,
   useCreateKnowledge,
@@ -124,6 +125,7 @@ function AddKnowledgeDialog() {
 
 function IncidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const canManage = hasPermission('servers.manage')
+  const canAutomate = hasPermission('automation.execute')
   const { data: incident, isLoading } = useIncident(id)
   const approve = useApproveIncident()
   const updateOutcome = useUpdateIncidentOutcome()
@@ -182,6 +184,15 @@ function IncidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
               Recommended fix
             </h3>
             <p className="whitespace-pre-wrap">{incident.recommendedFix ?? '—'}</p>
+            {canAutomate && incident.server ? (
+              <div className="mt-2">
+                <ProposeRemediationButton
+                  serverId={incident.server.id}
+                  incidentId={incident.id}
+                  recommendedFix={incident.recommendedFix}
+                />
+              </div>
+            ) : null}
           </div>
           <div>
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

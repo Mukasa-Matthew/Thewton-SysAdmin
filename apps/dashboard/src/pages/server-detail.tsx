@@ -11,6 +11,7 @@ import { REFRESH_INTERVALS } from '@/lib/config'
 import type { Server } from '@/lib/inventory'
 import { useServerLogs, useServerMetrics, type MetricsRange } from '@/lib/monitoring'
 import { useDiscoverDocker } from '@/lib/topology'
+import { ProposeRemediationButton } from '@/pages/automation'
 
 const RANGES: MetricsRange[] = ['15m', '1h', '6h', '24h']
 
@@ -58,6 +59,7 @@ export default function ServerDetailPage() {
   const { data: metrics, error: metricsError } = useServerMetrics(id, range)
   const discoverDocker = useDiscoverDocker()
   const canDiscover = hasPermission('servers.manage') && !!server?.sshKeyId && !!server?.sshUsername
+  const canAutomate = hasPermission('automation.execute')
 
   const runDiscovery = () => {
     setDiscoverMessage(null)
@@ -124,6 +126,12 @@ export default function ServerDetailPage() {
             <Button variant="outline" size="sm" disabled={discoverDocker.isPending} onClick={runDiscovery}>
               {discoverDocker.isPending ? 'Discovering…' : 'Discover containers'}
             </Button>
+          ) : null}
+          {canAutomate && id ? (
+            <ProposeRemediationButton
+              serverId={id}
+              triggerLabel="Propose restart"
+            />
           ) : null}
           {id ? (
             <Button variant="outline" size="sm" asChild>

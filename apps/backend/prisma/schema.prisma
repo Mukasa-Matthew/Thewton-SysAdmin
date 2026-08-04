@@ -31,6 +31,9 @@ model Organization {
   incidents            Incident[]
   knowledgeBaseEntries KnowledgeBaseEntry[]
   incidentPatterns     IncidentPattern[]
+  automationActions    AutomationAction[]
+  automationLogs       AutomationExecutionLog[]
+  automationSnapshots  AutomationRollbackSnapshot[]
 
   @@map("organizations")
 }
@@ -51,6 +54,9 @@ model User {
   refreshTokens        RefreshToken[]
   auditLogs            AuditLog[]
   approvedKnowledge    KnowledgeBaseEntry[] @relation("KnowledgeApprover")
+  proposedActions      AutomationAction[]   @relation("ActionProposedBy")
+  approvedActions      AutomationAction[]   @relation("ActionApprovedBy")
+  rejectedActions      AutomationAction[]   @relation("ActionRejectedBy")
 
   @@index([orgId, email])
   @@map("users")
@@ -262,6 +268,7 @@ model Server {
   incidents            Incident[]
   knowledgeBaseEntries KnowledgeBaseEntry[]
   incidentPatterns     IncidentPattern[]
+  automationActions    AutomationAction[]
 
   @@unique([orgId, name])
   @@index([orgId, hostname])
@@ -351,11 +358,102 @@ model Incident {
   server               Server?              @relation(fields: [serverId], references: [id], onDelete: SetNull)
   alert                Alert?               @relation(fields: [alertId], references: [id], onDelete: SetNull)
   knowledgeBaseEntries KnowledgeBaseEntry[]
+  automationActions    AutomationAction[]
 
   @@index([orgId, serverId, alertType])
   @@index([orgId, diagnosedAt])
   @@index([orgId, outcome])
   @@map("incidents")
+}
+
+enum AutomationActionType {
+  RESTART_SERVICE
+  RESTART_CONTAINER
+  RESTART_VM
+  RUN_SCRIPT
+}
+
+enum AutomationActionStatus {
+  PENDING_APPROVAL
+  REJECTED
+  APPROVED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  ROLLED_BACK
+}
+
+enum AutomationLogPhase {
+  PRECHECK
+  EXECUTE
+  ROLLBACK
+}
+
+/// Approval-gated remediation. Never executes without an explicit approve step.
+model AutomationAction {
+  id               String                 @id @default(uuid())
+  orgId            String                 @map("org_id")
+  serverId         String                 @map("server_id")
+  incidentId       String?                @map("incident_id")
+  type             AutomationActionType
+  status           AutomationActionStatus @default(PENDING_APPROVAL)
+  params           Json
+  title            String
+  rationale        String?
+  proposedByUserId String                 @map("proposed_by_user_id")
+  approvedByUserId String?                @map("approved_by_user_id")
+  rejectedByUserId String?                @map("rejected_by_user_id")
+  approvedAt       DateTime?              @map("approved_at")
+  executedAt       DateTime?              @map("executed_at")
+  rolledBackAt     DateTime?              @map("rolled_back_at")
+  errorMessage     String?                @map("error_message")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+
+  organization Organization                 @relation(fields: [orgId], references: [id])
+  server       Server                       @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  incident     Incident?                    @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  proposedBy   User                         @relation("ActionProposedBy", fields: [proposedByUserId], references: [id])
+  approvedBy   User?                        @relation("ActionApprovedBy", fields: [approvedByUserId], references: [id])
+  rejectedBy   User?                        @relation("ActionRejectedBy", fields: [rejectedByUserId], references: [id])
+  logs         AutomationExecutionLog[]
+  snapshot     AutomationRollbackSnapshot?
+
+  @@index([orgId, status])
+  @@index([orgId, serverId])
+  @@map("automation_actions")
+}
+
+model AutomationExecutionLog {
+  id         String             @id @default(uuid())
+  orgId      String             @map("org_id")
+  actionId   String             @map("action_id")
+  phase      AutomationLogPhase
+  command    String
+  exitCode   Int?               @map("exit_code")
+  stdout     String             @default("")
+  stderr     String             @default("")
+  startedAt  DateTime           @map("started_at")
+  finishedAt DateTime           @map("finished_at")
+
+  organization Organization    @relation(fields: [orgId], references: [id])
+  action       AutomationAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@index([actionId, startedAt])
+  @@map("automation_execution_logs")
+}
+
+model AutomationRollbackSnapshot {
+  id        String   @id @default(uuid())
+  orgId     String   @map("org_id")
+  actionId  String   @unique @map("action_id")
+  snapshot  Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organization Organization    @relation(fields: [orgId], references: [id])
+  action       AutomationAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@map("automation_rollback_snapshots")
 }
 
 model KnowledgeBaseEntry {

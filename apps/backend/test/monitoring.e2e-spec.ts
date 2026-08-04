@@ -56,7 +56,8 @@ describe('Monitoring platform (e2e)', () => {
   beforeAll(async () => {
     const prisma = new PrismaClient();
     await prisma.$executeRawUnsafe(`
-      TRUNCATE TABLE knowledge_base_entries, incidents, incident_patterns,
+      TRUNCATE TABLE automation_execution_logs, automation_rollback_snapshots, automation_actions,
+        knowledge_base_entries, incidents, incident_patterns,
         alerts, server_tags, servers, server_groups, tags, ssh_keys,
         audit_logs, refresh_tokens, role_permissions, permissions, users, roles,
         ai_provider_configs, notification_channels, system_settings, organizations CASCADE
