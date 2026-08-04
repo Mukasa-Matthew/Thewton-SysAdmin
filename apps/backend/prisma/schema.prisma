@@ -20,6 +20,10 @@ model Organization {
   notificationChannels NotificationChannel[]
   auditLogs            AuditLog[]
   refreshTokens        RefreshToken[]
+  servers              Server[]
+  serverGroups         ServerGroup[]
+  tags                 Tag[]
+  sshKeys              SshKey[]
 
   @@map("organizations")
 }
@@ -163,4 +167,97 @@ model SystemSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
+}
+
+enum ServerStatus {
+  UNKNOWN
+  REACHABLE
+  UNREACHABLE
+}
+
+model ServerGroup {
+  id          String   @id @default(uuid())
+  orgId       String   @map("org_id")
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  servers      Server[]
+
+  @@unique([orgId, name])
+  @@map("server_groups")
+}
+
+model Tag {
+  id    String  @id @default(uuid())
+  orgId String  @map("org_id")
+  name  String
+  color String?
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  servers      ServerTag[]
+
+  @@unique([orgId, name])
+  @@map("tags")
+}
+
+model SshKey {
+  id                  String   @id @default(uuid())
+  orgId               String   @map("org_id")
+  name                String
+  publicKey           String?  @map("public_key")
+  fingerprint         String?
+  encryptedPrivateKey String   @map("encrypted_private_key")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  servers      Server[]
+
+  @@unique([orgId, name])
+  @@map("ssh_keys")
+}
+
+model Server {
+  id          String       @id @default(uuid())
+  orgId       String       @map("org_id")
+  name        String
+  hostname    String
+  port        Int          @default(22)
+  sshUsername String?      @map("ssh_username")
+  description String?
+  status      ServerStatus @default(UNKNOWN)
+
+  // Metadata captured by the SSH-based OS detection check.
+  osName        String?   @map("os_name")
+  osVersion     String?   @map("os_version")
+  kernel        String?
+  arch          String?
+  lastCheckedAt DateTime? @map("last_checked_at")
+
+  groupId  String? @map("group_id")
+  sshKeyId String? @map("ssh_key_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  group        ServerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  sshKey       SshKey?      @relation(fields: [sshKeyId], references: [id], onDelete: SetNull)
+  tags         ServerTag[]
+
+  @@unique([orgId, name])
+  @@index([orgId, hostname])
+  @@map("servers")
+}
+
+model ServerTag {
+  serverId String @map("server_id")
+  tagId    String @map("tag_id")
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([serverId, tagId])
+  @@map("server_tags")
 }
