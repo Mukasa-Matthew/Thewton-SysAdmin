@@ -1,0 +1,28 @@
+# Node.js
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+dist/
+build/
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Docker
+*.pid
+*.pid.lock
+docker-compose.override.yml
+
+# IDE and operating system
+.DS_Store
+.idea/
+.vscode/
