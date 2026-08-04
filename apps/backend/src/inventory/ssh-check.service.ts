@@ -86,7 +86,8 @@ export class SshCheckService {
     return { ...result, server: await this.servers.get(orgId, serverId) };
   }
 
-  private runCommand(
+  /** Executes a command over SSH and returns stdout (shared with discovery). */
+  runCommand(
     connection: { host: string; port: number; username: string; privateKey: string },
     command: string,
   ): Promise<string> {

@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -75,6 +76,16 @@ export class CreateServerDto {
   @IsArray()
   @IsUUID(undefined, { each: true })
   tagIds?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  monitoringEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  nodeExporterPort?: number;
 }
 
 export class UpdateServerDto {
@@ -114,4 +125,14 @@ export class UpdateServerDto {
   @IsArray()
   @IsUUID(undefined, { each: true })
   tagIds?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  monitoringEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  nodeExporterPort?: number;
 }

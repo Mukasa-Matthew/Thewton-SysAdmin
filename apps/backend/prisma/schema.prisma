@@ -24,6 +24,10 @@ model Organization {
   serverGroups         ServerGroup[]
   tags                 Tag[]
   sshKeys              SshKey[]
+  alerts               Alert[]
+  infraNodes           InfraNode[]
+  infraEdges           InfraEdge[]
+  discoverySources     DiscoverySource[]
 
   @@map("organizations")
 }
@@ -235,6 +239,10 @@ model Server {
   arch          String?
   lastCheckedAt DateTime? @map("last_checked_at")
 
+  // Prometheus scraping (node exporter on the server).
+  monitoringEnabled Boolean @default(true) @map("monitoring_enabled")
+  nodeExporterPort  Int     @default(9100) @map("node_exporter_port")
+
   groupId  String? @map("group_id")
   sshKeyId String? @map("ssh_key_id")
 
@@ -245,6 +253,8 @@ model Server {
   group        ServerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   sshKey       SshKey?      @relation(fields: [sshKeyId], references: [id], onDelete: SetNull)
   tags         ServerTag[]
+  alerts       Alert[]
+  infraNodes   InfraNode[]
 
   @@unique([orgId, name])
   @@index([orgId, hostname])
@@ -260,4 +270,113 @@ model ServerTag {
 
   @@id([serverId, tagId])
   @@map("server_tags")
+}
+
+enum AlertStatus {
+  FIRING
+  RESOLVED
+}
+
+/// Alerts pushed by Alertmanager through the webhook receiver.
+model Alert {
+  id          String      @id @default(uuid())
+  orgId       String?     @map("org_id")
+  serverId    String?     @map("server_id")
+  fingerprint String
+  name        String
+  severity    String?
+  status      AlertStatus
+  startsAt    DateTime    @map("starts_at")
+  endsAt      DateTime?   @map("ends_at")
+  summary     String?
+  description String?
+  labels      Json
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  organization Organization? @relation(fields: [orgId], references: [id])
+  server       Server?       @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@unique([fingerprint, startsAt])
+  @@index([orgId, status])
+  @@map("alerts")
+}
+
+enum InfraNodeType {
+  SERVER
+  CONTAINER
+  VM
+  HYPERVISOR
+  NETWORK_DEVICE
+}
+
+enum InfraEdgeType {
+  RUNS_ON
+  CONNECTED_TO
+  MANAGES
+}
+
+/// A vertex in the infrastructure topology graph. Server nodes are synced
+/// from the inventory; other nodes come from discovery (Docker, Proxmox, ...).
+model InfraNode {
+  id         String        @id @default(uuid())
+  orgId      String        @map("org_id")
+  type       InfraNodeType
+  name       String
+  /// Stable identity across discovery runs, e.g. "server:<id>",
+  /// "docker:<serverId>:<containerId>", "proxmox:<sourceId>:qemu/<vmid>".
+  externalId String        @map("external_id")
+  metadata   Json?
+  serverId   String?       @map("server_id")
+  sourceId   String?       @map("source_id")
+  lastSeenAt DateTime      @default(now()) @map("last_seen_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  organization Organization     @relation(fields: [orgId], references: [id])
+  server       Server?          @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  source       DiscoverySource? @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  edgesFrom    InfraEdge[]      @relation("edgeFrom")
+  edgesTo      InfraEdge[]      @relation("edgeTo")
+
+  @@unique([orgId, externalId])
+  @@index([orgId, type])
+  @@map("infra_nodes")
+}
+
+model InfraEdge {
+  id     String        @id @default(uuid())
+  orgId  String        @map("org_id")
+  type   InfraEdgeType
+  fromId String        @map("from_id")
+  toId   String        @map("to_id")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  from         InfraNode    @relation("edgeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to           InfraNode    @relation("edgeTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, type])
+  @@map("infra_edges")
+}
+
+enum DiscoverySourceType {
+  PROXMOX
+}
+
+/// External systems AINA can enumerate for topology (Proxmox now; VMware,
+/// Hyper-V, and SNMP arrive as further providers). Credentials are encrypted.
+model DiscoverySource {
+  id              String              @id @default(uuid())
+  orgId           String              @map("org_id")
+  name            String
+  type            DiscoverySourceType
+  encryptedConfig String              @map("encrypted_config")
+  lastRunAt       DateTime?           @map("last_run_at")
+  lastRunStatus   String?             @map("last_run_status")
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  nodes        InfraNode[]
+
+  @@unique([orgId, name])
+  @@map("discovery_sources")
 }

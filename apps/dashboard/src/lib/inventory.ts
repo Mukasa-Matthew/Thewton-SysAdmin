@@ -37,6 +37,8 @@ export interface Server {
   kernel: string | null
   arch: string | null
   lastCheckedAt: string | null
+  monitoringEnabled: boolean
+  nodeExporterPort: number
   groupId: string | null
   sshKeyId: string | null
   group: ServerGroup | null
@@ -53,6 +55,8 @@ export interface ServerInput {
   groupId?: string | null
   sshKeyId?: string | null
   tagIds?: string[]
+  monitoringEnabled?: boolean
+  nodeExporterPort?: number
 }
 
 export interface CheckResult {

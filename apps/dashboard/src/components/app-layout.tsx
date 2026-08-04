@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils'
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
   { to: '/servers', label: 'Servers', end: false },
+  { to: '/topology', label: 'Topology', end: false },
+  { to: '/alerts', label: 'Alerts', end: false },
   { to: '/ssh-keys', label: 'SSH Keys', end: false },
 ]
 
