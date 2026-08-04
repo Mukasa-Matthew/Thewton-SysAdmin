@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { api, clearSession, getRefreshToken, getSessionUser } from '@/lib/api'
+import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -36,7 +37,9 @@ export default function AppLayout() {
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between border-b px-6 py-3">
         <div className="flex items-center gap-8">
-          <h1 className="text-lg font-semibold tracking-tight text-indigo-600">AINA</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-indigo-600" title={BRAND.full}>
+            {BRAND.short}
+          </h1>
           <nav className="flex items-center gap-1">
             {NAV_ITEMS.map((item) => (
               <NavLink

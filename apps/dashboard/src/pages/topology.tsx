@@ -64,7 +64,7 @@ function AddSourceDialog() {
         <DialogHeader>
           <DialogTitle>Add Proxmox discovery source</DialogTitle>
           <DialogDescription>
-            AINA enumerates Proxmox nodes, VMs, and containers using an API token. The token is
+            Thewton enumerates Proxmox nodes, VMs, and containers using an API token. The token is
             stored encrypted. VMware, Hyper-V, and SNMP sources arrive in later updates.
           </DialogDescription>
         </DialogHeader>
@@ -138,7 +138,7 @@ function DiscoverySourcesPanel() {
         <div>
           <h3 className="text-sm font-medium">Discovery sources</h3>
           <p className="text-xs text-muted-foreground">
-            External systems AINA enumerates for topology
+            External systems Thewton enumerates for topology
           </p>
         </div>
         {canManage ? <AddSourceDialog /> : null}

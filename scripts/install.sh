@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install prerequisites and prepare AINA for first start (Ubuntu-focused).
+# Install prerequisites and prepare Thewton SysAdmin for first start (Ubuntu-focused).
 # Usage:
 #   ./scripts/install.sh              # verify Docker; optional apt install on Ubuntu
 #   ./scripts/install.sh --production # also write a .env with strong secrets
@@ -136,6 +136,6 @@ else
 fi
 
 echo
-echo "Prerequisites OK. Start AINA with:"
+echo "Prerequisites OK. Start Thewton with:"
 echo "  ./scripts/start.sh"
 echo "Then open http://localhost:3000 (or DASHBOARD_PORT) and complete the setup wizard."

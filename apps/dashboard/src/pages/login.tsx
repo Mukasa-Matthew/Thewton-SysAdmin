@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, ApiError, storeSession, type SessionUser } from '@/lib/api'
+import { BRAND } from '@/lib/brand'
 
 interface LoginResponse {
   accessToken: string
@@ -48,8 +49,10 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Sign in to AINA</CardTitle>
-          <CardDescription>Use your administrator or team credentials.</CardDescription>
+          <CardTitle className="text-2xl">Sign in to {BRAND.short}</CardTitle>
+          <CardDescription>
+            {BRAND.full} — use your administrator or team credentials.
+          </CardDescription>
         </CardHeader>
         <form onSubmit={submit}>
           <CardContent className="space-y-4">

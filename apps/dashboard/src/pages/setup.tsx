@@ -155,15 +155,15 @@ export default function SetupPage() {
           <CardDescription>
             Step {Math.min(step + 1, STEPS.length)} of {STEPS.length} — {STEPS[step]}
           </CardDescription>
-          <CardTitle className="text-2xl">AINA First-Time Setup</CardTitle>
+          <CardTitle className="text-2xl">Thewton First-Time Setup</CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {step === 0 && (
             <p className="text-sm text-muted-foreground">
-              Welcome to AINA, the AI-powered infrastructure intelligence platform. This one-time
-              wizard provisions your organization, the first administrator account, and your AI
-              provider. It takes less than five minutes.
+              Welcome to Thewton SysAdmin, the AI-powered infrastructure intelligence platform.
+              This one-time wizard provisions your organization, the first administrator account,
+              and your AI provider. It takes less than five minutes.
             </p>
           )}
 

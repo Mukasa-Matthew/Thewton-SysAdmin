@@ -1,4 +1,4 @@
-# AINA HTTP API
+# Thewton SysAdmin — HTTP API
 
 Base URL when using the dashboard proxy: `/api` (for example
 `http://localhost:3000/api`). Direct backend default: `http://localhost:8080`.

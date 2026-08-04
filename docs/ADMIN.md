@@ -1,4 +1,4 @@
-# AINA administrator guide
+# Thewton SysAdmin — administrator guide
 
 ## First-time setup
 
@@ -51,7 +51,7 @@ Administrators manage providers under **AI Settings**:
 Compose starts Prometheus, Alertmanager, node-exporter, cAdvisor, Loki, and
 Promtail alongside the API and dashboard.
 
-- Prometheus scrapes AINA service discovery at `/metrics/sd`.
+- Prometheus scrapes Thewton service discovery at `/metrics/sd`.
 - Alerts POST to `/alerts/webhook` (protect with a token in production).
 - Server metrics/logs pages query Prometheus and Loki through the API.
 

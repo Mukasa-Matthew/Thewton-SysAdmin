@@ -1,7 +1,7 @@
 # Security posture (v1.0)
 
-This document summarizes the v1.0 security review for AINA prior to the
-`1.0.0` release. It is an engineering review of the shipped design — not a
+This document summarizes the v1.0 security review for **Thewton SysAdmin** prior
+to the `1.0.0` release. It is an engineering review of the shipped design — not a
 substitute for a third-party penetration test in regulated environments.
 
 ## Trust model
