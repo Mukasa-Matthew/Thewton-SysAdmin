@@ -75,13 +75,15 @@ function ExplainDialog({
           <DialogTitle>AI explanation</DialogTitle>
           <DialogDescription>
             {alert
-              ? `Grounded in live metrics, logs, and topology for “${alert.name}”.`
+              ? `Grounded in live metrics, topology, and organizational memory for “${alert.name}”.`
               : 'Select an alert to explain.'}
           </DialogDescription>
         </DialogHeader>
 
         {explain.isPending ? (
-          <p className="text-sm text-muted-foreground">Assembling context and asking the AI…</p>
+          <p className="text-sm text-muted-foreground">
+            Retrieving history, assembling context, and asking the AI…
+          </p>
         ) : null}
 
         {explain.isError ? (
@@ -103,6 +105,25 @@ function ExplainDialog({
                 {result.provider.model ? ` / ${result.provider.model}` : ''})
               </p>
             </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="bg-indigo-100 text-indigo-800">
+                Confidence {Math.round(result.confidence.score * 100)}%
+              </Badge>
+              <Badge variant="secondary">
+                Seen {result.confidence.evidence.priorIncidentCount} time(s)
+              </Badge>
+              {result.confidence.evidence.timeBucketMatches > 0 ? (
+                <Badge variant="secondary">
+                  {result.confidence.evidence.timeBucketMatches} in{' '}
+                  {result.confidence.evidence.currentTimeBucket.toLowerCase()}
+                </Badge>
+              ) : null}
+            </div>
+            <Alert>
+              <AlertDescription>{result.confidence.evidence.summary}</AlertDescription>
+            </Alert>
+
             <div>
               <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Likely cause
@@ -127,6 +148,42 @@ function ExplainDialog({
                 </ul>
               </div>
             ) : null}
+
+            {result.relatedIncidents.length > 0 ? (
+              <div>
+                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Related incidents
+                </h3>
+                <ul className="space-y-1">
+                  {result.relatedIncidents.map((prior) => (
+                    <li key={prior.id}>
+                      <Link
+                        to={`/memory?incident=${prior.id}`}
+                        className="text-indigo-600 hover:underline"
+                      >
+                        {prior.alertType}
+                      </Link>
+                      <span className="text-muted-foreground">
+                        {' '}
+                        — {prior.outcome.toLowerCase()} ·{' '}
+                        {new Date(prior.diagnosedAt).toLocaleDateString()}
+                        {prior.rootCause ? ` · ${prior.rootCause}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <p className="text-xs text-muted-foreground">
+              Saved as incident{' '}
+              <Link
+                to={`/memory?incident=${result.incidentId}`}
+                className="text-indigo-600 hover:underline"
+              >
+                {result.incidentId.slice(0, 8)}…
+              </Link>
+            </p>
           </div>
         ) : null}
 

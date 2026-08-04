@@ -33,6 +33,29 @@ export interface ExplainAlertResult {
   recommendedActions: string[]
   rawText: string
   alertId: string
+  incidentId: string
+  confidence: {
+    score: number
+    evidence: {
+      priorIncidentCount: number
+      recentIncidentCount: number
+      resolvedCount: number
+      failedOrRejectedCount: number
+      timeBucketMatches: number
+      currentTimeBucket: string
+      relatedIncidentIds: string[]
+      summary: string
+    }
+  }
+  relatedIncidents: {
+    id: string
+    alertType: string
+    outcome: string
+    timeBucket: string
+    diagnosedAt: string
+    rootCause?: string | null
+    narrativeText: string
+  }[]
   provider: {
     id: string
     type: AiProviderType

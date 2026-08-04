@@ -6,6 +6,7 @@ import AiSettingsPage from '@/pages/ai-settings'
 import AlertsPage from '@/pages/alerts'
 import DashboardPage from '@/pages/dashboard'
 import LoginPage from '@/pages/login'
+import MemoryPage from '@/pages/memory'
 import ServerDetailPage from '@/pages/server-detail'
 import ServersPage from '@/pages/servers'
 import SetupPage from '@/pages/setup'
@@ -38,6 +39,7 @@ function App() {
         <Route path="/servers/:id" element={<ServerDetailPage />} />
         <Route path="/topology" element={<TopologyPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
+        <Route path="/memory" element={<MemoryPage />} />
         <Route path="/ssh-keys" element={<SshKeysPage />} />
         <Route path="/ai-settings" element={<AiSettingsPage />} />
       </Route>

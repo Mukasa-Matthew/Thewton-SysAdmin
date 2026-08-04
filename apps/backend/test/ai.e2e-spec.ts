@@ -98,7 +98,8 @@ describe('AI Orchestrator (e2e)', () => {
 
     const prisma = new PrismaClient();
     await prisma.$executeRawUnsafe(`
-      TRUNCATE TABLE alerts, infra_edges, infra_nodes, discovery_sources,
+      TRUNCATE TABLE knowledge_base_entries, incidents, incident_patterns,
+        alerts, infra_edges, infra_nodes, discovery_sources,
         server_tags, servers, server_groups, tags, ssh_keys,
         audit_logs, refresh_tokens, role_permissions, permissions, users, roles,
         ai_provider_configs, notification_channels, system_settings, organizations CASCADE
@@ -229,6 +230,9 @@ describe('AI Orchestrator (e2e)', () => {
     expect(response.body.provider.name).toBe('Mock OpenAI');
     expect(response.body.provider.type).toBe('CUSTOM');
     expect(response.body.alertId).toBe(alertId);
+    expect(response.body.incidentId).toEqual(expect.any(String));
+    expect(response.body.confidence.score).toEqual(expect.any(Number));
+    expect(response.body.relatedIncidents).toEqual(expect.any(Array));
 
     expect(mock.captured).toHaveLength(1);
     const userMessage = mock.captured[0].messages.find((message) => message.role === 'user');
