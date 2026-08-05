@@ -18,8 +18,8 @@ server {
         proxy_set_header X-Request-Id $request_id;
     }
 
-    # SPA fallback: serve index.html for client-side routes
+    # Next static export: prefer exact file, then directory index, then SPA fallback
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ $uri.html /index.html;
     }
 }
