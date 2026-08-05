@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+out
+.next
+_legacy_vite_src
 dist-ssr
 *.local
 

@@ -1,0 +1,21 @@
+---
+description: Thewton must auto-track and auto-check every registered server
+alwaysApply: true
+---
+
+# Intelligent per-server tracking
+
+Thewton SysAdmin is agentless but must feel intelligent: once a server is registered (with SSH credentials where needed), the platform should **automatically discover, track, and continuously check** that host — not rely on the operator to click “check” or “discover” for routine work.
+
+## Product intent
+
+- Registration is the trigger: enroll a server → system starts watching it.
+- Prefer scheduled / background work over one-off manual actions for health, inventory, containers/services, metrics, and topology updates.
+- Topology, alerts, and dashboards should reflect **live estate state**, including many registered servers at once.
+- Gaps to close over time (do not treat as “done” today): scheduled Docker/service discovery, exporter bootstrap or clear guidance, deep host inventory (services, listeners, packages), and scaling UX when host count grows (group/collapse/filter).
+
+## When implementing features
+
+- Prefer extending existing schedulers (e.g. health checks, Prometheus SD, Alertmanager webhooks) over new manual-only buttons.
+- If a check must stay on-demand, also plan the automatic path (interval, trigger on register, or discovery job).
+- Keep agentless SSH + pull metrics as the default model unless the user asks for a host agent.
