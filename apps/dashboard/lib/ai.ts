@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 
 export type AiProviderType =
   | 'OLLAMA'
@@ -78,6 +78,10 @@ export function useAiProviders(enabled = true) {
     queryKey: ['ai-providers'],
     queryFn: () => api<AiProvider[]>('/ai/providers'),
     enabled,
+    retry: (count, error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) return false
+      return count < 1
+    },
   })
 }
 
@@ -87,6 +91,10 @@ export function useAiProviderHealth(enabled = true) {
     queryFn: () => api<ProviderHealth>('/ai/providers/health'),
     refetchInterval: 60_000,
     enabled,
+    retry: (count, error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) return false
+      return count < 1
+    },
   })
 }
 

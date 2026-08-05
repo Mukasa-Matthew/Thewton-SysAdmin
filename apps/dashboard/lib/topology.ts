@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { REFRESH_INTERVALS } from '@/lib/config'
 
 export interface TopologyNode {
@@ -8,14 +8,17 @@ export interface TopologyNode {
   type: string
   name: string
   externalId?: string | null
-  metadata?: Record<string, unknown>
+  serverId?: string | null
+  metadata?: Record<string, unknown> | null
+  lastSeenAt?: string
 }
 
 export interface TopologyEdge {
   id: string
   type: string
-  sourceId: string
-  targetId: string
+  /** Canonical API field names from NestJS TopologyService. */
+  fromId: string
+  toId: string
 }
 
 export interface TopologyGraph {
@@ -28,6 +31,16 @@ export function useTopologyGraph() {
     queryKey: ['topology'],
     queryFn: () => api<TopologyGraph>('/topology'),
     refetchInterval: REFRESH_INTERVALS.topology,
-    retry: 1,
+    retry: (count, error) => {
+      if (error instanceof ApiError && error.status === 401) return false
+      return count < 1
+    },
   })
+}
+
+export function nodeStatusFromMetadata(metadata: unknown): string {
+  if (metadata && typeof metadata === 'object' && 'status' in metadata) {
+    return String((metadata as { status?: string }).status ?? 'UNKNOWN')
+  }
+  return 'UNKNOWN'
 }

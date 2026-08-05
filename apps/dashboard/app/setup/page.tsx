@@ -42,21 +42,46 @@ interface WizardData {
     model: string
     apiKey: string
     baseUrl: string
+    endpoint: string
+    deployment: string
+    skip: boolean
   }
 }
 
 const INITIAL_DATA: WizardData = {
   organization: { name: '', country: '', timezone: 'UTC' },
   admin: { username: '', email: '', password: '', confirmPassword: '' },
-  aiProvider: { type: 'OLLAMA', host: '', port: '11434', model: '', apiKey: '', baseUrl: '' },
+  aiProvider: {
+    type: 'OLLAMA',
+    host: '',
+    port: '11434',
+    model: '',
+    apiKey: '',
+    baseUrl: '',
+    endpoint: '',
+    deployment: '',
+    skip: false,
+  },
 }
 
 function buildAiProviderPayload(p: WizardData['aiProvider']) {
+  if (p.skip) return undefined
   if (p.type === 'OLLAMA') {
     return { type: p.type, config: { host: p.host, port: Number(p.port) || 11434, model: p.model } }
   }
   if (p.type === 'CUSTOM') {
-    return { type: p.type, config: { baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model } }
+    return { type: p.type, config: { baseUrl: p.baseUrl, apiKey: p.apiKey || undefined, model: p.model } }
+  }
+  if (p.type === 'AZURE_OPENAI') {
+    return {
+      type: p.type,
+      config: {
+        apiKey: p.apiKey,
+        endpoint: p.endpoint,
+        deployment: p.deployment,
+        model: p.model || p.deployment,
+      },
+    }
   }
   return { type: p.type, config: { apiKey: p.apiKey, model: p.model } }
 }
@@ -83,7 +108,9 @@ export default function SetupPage() {
             email: data.admin.email,
             password: data.admin.password,
           },
-          aiProvider: buildAiProviderPayload(data.aiProvider),
+          ...(buildAiProviderPayload(data.aiProvider)
+            ? { aiProvider: buildAiProviderPayload(data.aiProvider) }
+            : {}),
         }),
       }),
   })
@@ -240,76 +267,120 @@ export default function SetupPage() {
 
           {step === 2 && (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="ai-provider">Provider</Label>
-                <Select
-                  id="ai-provider"
-                  value={data.aiProvider.type}
-                  onChange={(e) => update('aiProvider', { type: e.target.value })}
-                >
-                  {AI_PROVIDER_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Choose your AI provider now, or skip and configure later under{' '}
+                <strong>AI Settings</strong> (API keys, Ollama host/port, Azure endpoint).
+              </p>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={data.aiProvider.skip}
+                  onChange={(e) => update('aiProvider', { skip: e.target.checked })}
+                  className="size-4 rounded border-border"
+                />
+                Skip AI setup for now
+              </label>
 
-              {data.aiProvider.type === 'OLLAMA' && (
+              {!data.aiProvider.skip ? (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="ai-host">Host URL</Label>
-                    <Input
-                      id="ai-host"
-                      value={data.aiProvider.host}
-                      onChange={(e) => update('aiProvider', { host: e.target.value })}
-                      placeholder="http://10.0.0.15"
-                    />
+                    <Label htmlFor="ai-provider">Provider</Label>
+                    <Select
+                      id="ai-provider"
+                      value={data.aiProvider.type}
+                      onChange={(e) => update('aiProvider', { type: e.target.value })}
+                    >
+                      {AI_PROVIDER_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
+
+                  {data.aiProvider.type === 'OLLAMA' ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="ai-host">Host / IP address</Label>
+                        <Input
+                          id="ai-host"
+                          value={data.aiProvider.host}
+                          onChange={(e) => update('aiProvider', { host: e.target.value })}
+                          placeholder="http://10.0.0.15"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="ai-port">Port</Label>
+                        <Input
+                          id="ai-port"
+                          value={data.aiProvider.port}
+                          onChange={(e) => update('aiProvider', { port: e.target.value })}
+                          placeholder="11434"
+                        />
+                      </div>
+                    </>
+                  ) : null}
+
+                  {data.aiProvider.type === 'CUSTOM' ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="ai-base-url">Base URL</Label>
+                      <Input
+                        id="ai-base-url"
+                        value={data.aiProvider.baseUrl}
+                        onChange={(e) => update('aiProvider', { baseUrl: e.target.value })}
+                        placeholder="https://ai.internal.example/v1"
+                      />
+                    </div>
+                  ) : null}
+
+                  {data.aiProvider.type === 'AZURE_OPENAI' ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="ai-endpoint">Azure endpoint</Label>
+                        <Input
+                          id="ai-endpoint"
+                          value={data.aiProvider.endpoint}
+                          onChange={(e) => update('aiProvider', { endpoint: e.target.value })}
+                          placeholder="https://example.openai.azure.com"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="ai-deployment">Deployment</Label>
+                        <Input
+                          id="ai-deployment"
+                          value={data.aiProvider.deployment}
+                          onChange={(e) => update('aiProvider', { deployment: e.target.value })}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+
+                  {data.aiProvider.type !== 'OLLAMA' ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="ai-key">API key</Label>
+                      <Input
+                        id="ai-key"
+                        type="password"
+                        value={data.aiProvider.apiKey}
+                        onChange={(e) => update('aiProvider', { apiKey: e.target.value })}
+                        placeholder="sk-…"
+                      />
+                    </div>
+                  ) : null}
+
                   <div className="space-y-2">
-                    <Label htmlFor="ai-port">Port</Label>
+                    <Label htmlFor="ai-model">Model</Label>
                     <Input
-                      id="ai-port"
-                      value={data.aiProvider.port}
-                      onChange={(e) => update('aiProvider', { port: e.target.value })}
+                      id="ai-model"
+                      value={data.aiProvider.model}
+                      onChange={(e) => update('aiProvider', { model: e.target.value })}
+                      placeholder={
+                        data.aiProvider.type === 'OLLAMA' ? 'llama3' : 'model identifier'
+                      }
                     />
                   </div>
                 </>
-              )}
-
-              {data.aiProvider.type === 'CUSTOM' && (
-                <div className="space-y-2">
-                  <Label htmlFor="ai-base-url">Base URL</Label>
-                  <Input
-                    id="ai-base-url"
-                    value={data.aiProvider.baseUrl}
-                    onChange={(e) => update('aiProvider', { baseUrl: e.target.value })}
-                    placeholder="https://ai.internal.example/v1"
-                  />
-                </div>
-              )}
-
-              {data.aiProvider.type !== 'OLLAMA' && (
-                <div className="space-y-2">
-                  <Label htmlFor="ai-key">API key</Label>
-                  <Input
-                    id="ai-key"
-                    type="password"
-                    value={data.aiProvider.apiKey}
-                    onChange={(e) => update('aiProvider', { apiKey: e.target.value })}
-                  />
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="ai-model">Model</Label>
-                <Input
-                  id="ai-model"
-                  value={data.aiProvider.model}
-                  onChange={(e) => update('aiProvider', { model: e.target.value })}
-                  placeholder={data.aiProvider.type === 'OLLAMA' ? 'llama3' : 'model identifier'}
-                />
-              </div>
+              ) : null}
             </>
           )}
 

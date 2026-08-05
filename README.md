@@ -31,14 +31,23 @@ containers, and VMs — with institutional memory that improves every diagnosis.
 
 | Area | What it does |
 |------|----------------|
-| **Overview** | Estate snapshot — servers, reachability, firing alerts |
+| **Overview** | Live estate snapshot — gauges, resource charts, reachability, firing alerts |
 | **Servers** | Inventory with SSH checks, OS metadata, live metrics & logs |
-| **Topology** | Graph of servers ↔ containers ↔ VMs (Docker + Proxmox discovery) |
+| **Topology** | Hierarchical stack map (frontend → app → data → observability → hosts) with protocol-labeled communication links |
 | **Alerts** | Prometheus/Alertmanager alerts with one-click **Explain** |
 | **Memory** | Incidents, recurring patterns, knowledge base, per-server timeline |
 | **Automation** | Propose → **approve** → execute → rollback (no auto-run) |
 | **SSH Keys** | Agentless credentials (private keys encrypted, never shown) |
-| **AI Settings** | Bring-your-own OpenAI-compatible or Ollama providers |
+| **AI Settings** | Bring-your-own OpenAI-compatible, Azure, custom, or Ollama providers |
+
+### Intelligent tracking (agentless)
+
+Once a server is registered with SSH credentials, Thewton **automatically**
+re-checks reachability/OS on a background interval, exposes monitoring-enabled
+hosts to Prometheus service discovery, and raises CPU / memory / disk / down
+alerts. Topology and dashboards are meant to reflect the live estate — not only
+manual “check” clicks. Deeper scheduled discovery (containers/services per host)
+continues to expand on that model.
 
 ### Safety model (automation)
 
@@ -116,11 +125,12 @@ Development defaults are baked into Compose so a fresh clone just works.
 ## First hour after setup
 
 1. **SSH Keys** — generate or paste a key Thewton will use for agentless access.
-2. **Servers** — add hostname, SSH user, and key; run **Check** for OS metadata.
-3. **AI Settings** — add an OpenAI-compatible or Ollama endpoint (optional but needed for Explain).
+2. **Servers** — add hostname, SSH user, and key; Thewton starts periodic health checks automatically (you can still run **Check** anytime).
+3. **AI Settings** — add OpenAI-compatible, Azure, custom URL, or Ollama (optional but needed for Explain).
 4. Wait for metrics/alerts (Prometheus scrapes your estate via service discovery).
-5. On a firing alert, click **Explain** → review the incident in **Memory**.
-6. From the incident or server page, **Propose remediation** → **Approve** → **Execute**.
+5. Open **Topology** for a hierarchical view of how services talk (HTTPS, Postgres, Redis, SSH, …).
+6. On a firing alert, click **Explain** → review the incident in **Memory**.
+7. From the incident or server page, **Propose remediation** → **Approve** → **Execute**.
 
 Day-to-day UI guide: **[docs/USER.md](docs/USER.md)**  
 Admin & hardening: **[docs/ADMIN.md](docs/ADMIN.md)** · **[docs/SECURITY.md](docs/SECURITY.md)**
@@ -178,7 +188,7 @@ Images rebuild; the backend runs database migrations automatically on start.
 
 ```
 apps/backend      NestJS API
-apps/dashboard    React + Vite UI
+apps/dashboard    Next.js App Router UI (static export → nginx)
 packages/         Shared libraries (@aina/* internal package ids)
 scripts/          install / start / stop / load-test
 docs/             User, admin, API, security guides
@@ -203,6 +213,10 @@ pnpm run build
 Roadmap Phase 9 (deferred): LDAP/Active Directory, SAML/OIDC SSO, multi-node HA,
 licensing, and a plugin system. v1.0 is a **single-node Compose** deploy with
 **local accounts**.
+
+Also still growing: fully scheduled deep discovery of every container/service on
+each registered host, exporter bootstrap on new servers, and denser topology UX
+when host count is very large (group / collapse / filter).
 
 ---
 

@@ -103,6 +103,16 @@ export default function AlertsPage() {
   const openExplain = (alert: AlertRow) => {
     setSelected(alert)
     setResult(null)
+    // Demo / mock alert ids are not in the database — use local explanation.
+    if (alert.id.startsWith('alert-')) {
+      const mock = MOCK_EXPLANATIONS.default
+      setResult({
+        ...mock,
+        alertId: alert.id,
+        incidentId: 'inc-mock',
+      })
+      return
+    }
     explain.mutate(alert.id, {
       onSuccess: (data) => setResult(data),
       onError: () => {

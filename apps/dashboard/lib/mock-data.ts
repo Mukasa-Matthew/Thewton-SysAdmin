@@ -31,6 +31,22 @@ export interface EstateHealthPoint {
   unreachable: number
 }
 
+export interface EstateResourcePoint {
+  time: string
+  cpu: number
+  ram: number
+  disk: number
+  network: number
+}
+
+export interface AlertTimelineBucket {
+  hour: string
+  critical: number
+  high: number
+  medium: number
+  low: number
+}
+
 export interface AlertSeveritySlice {
   severity: AlertSeverity
   count: number
@@ -171,6 +187,33 @@ export const estateHealthSeries: EstateHealthPoint[] = HOURS.map((hour, i) => ({
   hour,
   reachable: REACHABLE_SERIES[i] ?? 4,
   unreachable: UNREACHABLE_SERIES[i] ?? 1,
+}))
+
+function wave(i: number, base: number, amp: number, phase = 0): number {
+  return Math.round(
+    Math.min(98, Math.max(4, base + Math.sin(i * 0.55 + phase) * amp + Math.cos(i * 0.21) * (amp * 0.35))),
+  )
+}
+
+/** 48 half-hour samples for a detailed 24h estate utilization chart. */
+export const estateResourceSeries: EstateResourcePoint[] = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2)
+  const m = i % 2 === 0 ? '00' : '30'
+  return {
+    time: `${String(h).padStart(2, '0')}:${m}`,
+    cpu: wave(i, 48, 22, 0.2),
+    ram: wave(i, 62, 12, 1.1),
+    disk: wave(i, 55, 6, 2.4),
+    network: wave(i, 35, 18, 0.7),
+  }
+})
+
+export const alertsTimelineSeries: AlertTimelineBucket[] = HOURS.map((hour, i) => ({
+  hour,
+  critical: i === 14 || i === 15 ? 2 : i === 10 ? 1 : 0,
+  high: [8, 9, 14, 15, 16].includes(i) ? 1 + (i % 2) : i % 7 === 0 ? 1 : 0,
+  medium: i >= 11 && i <= 18 ? 1 : i % 5 === 0 ? 1 : 0,
+  low: i % 4 === 0 ? 1 : 0,
 }))
 
 export const alertsBySeverity: AlertSeveritySlice[] = [
@@ -423,17 +466,50 @@ export const topologyEdges: Edge[] = [
 ]
 
 function buildTrend(base: number, variance: number, points: number): ResourceTrendPoint[] {
-  const labels = ['-6h', '-5h', '-4h', '-3h', '-2h', '-1h', 'now']
-  return labels.slice(0, points).map((t, i) => ({
-    t,
-    value: Math.round(Math.min(100, Math.max(0, base + Math.sin(i * 1.2) * variance + (i - 3) * 2))),
-  }))
+  return Array.from({ length: points }, (_, i) => {
+    const minutesAgo = (points - 1 - i) * 2
+    const h = Math.floor(minutesAgo / 60)
+    const m = minutesAgo % 60
+    const label =
+      minutesAgo === 0
+        ? 'now'
+        : h > 0
+          ? `-${h}h${m ? m : ''}`
+          : `-${m}m`
+    return {
+      t: label,
+      value: Math.round(
+        Math.min(100, Math.max(0, base + Math.sin(i * 0.35) * variance + Math.cos(i * 0.17) * (variance * 0.4))),
+      ),
+    }
+  })
 }
 
+/** Dense 1h series (~30 points) for Netdata-style detail charts. */
 export const resourceTrend: ResourceTrendSeries = {
-  cpu: buildTrend(45, 18, 7),
-  ram: buildTrend(62, 10, 7),
-  disk: buildTrend(55, 5, 7),
+  cpu: buildTrend(45, 18, 30),
+  ram: buildTrend(62, 10, 30),
+  disk: buildTrend(55, 5, 30),
+}
+
+export function buildCombinedMetricsSeries(
+  cpu: ResourceTrendPoint[],
+  ram: ResourceTrendPoint[],
+  disk: ResourceTrendPoint[],
+): { time: string; cpu: number; ram: number; disk: number; load: number }[] {
+  const len = Math.max(cpu.length, ram.length, disk.length)
+  return Array.from({ length: len }, (_, i) => {
+    const c = cpu[i]?.value ?? cpu[cpu.length - 1]?.value ?? 0
+    const r = ram[i]?.value ?? ram[ram.length - 1]?.value ?? 0
+    const d = disk[i]?.value ?? disk[disk.length - 1]?.value ?? 0
+    return {
+      time: cpu[i]?.t ?? ram[i]?.t ?? disk[i]?.t ?? String(i),
+      cpu: c,
+      ram: r,
+      disk: d,
+      load: Math.min(100, Math.round(c * 0.85 + Math.sin(i * 0.4) * 8)),
+    }
+  })
 }
 
 export const firingAlertCount = sampleAlerts.filter((a) => a.status === 'FIRING').length

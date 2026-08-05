@@ -49,6 +49,25 @@ export default function SettingsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
+              <Bot className="size-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-base">AI providers</CardTitle>
+              <CardDescription>
+                Add Ollama (host + port), cloud API keys, Azure endpoint, or a custom base URL
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/ai-settings/">Open AI Settings</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
               <Settings className="size-5 text-primary" />
             </div>
             <div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useSmoothNumber } from '@/hooks/use-live-metrics'
 import { cn } from '@/lib/utils'
 
 interface ResourceGaugeProps {
@@ -9,6 +10,8 @@ interface ResourceGaugeProps {
   size?: number
   className?: string
   color?: string
+  /** Show a pulsing live indicator (Netdata-style). */
+  live?: boolean
 }
 
 function ringColor(value: number, override?: string): string {
@@ -18,7 +21,7 @@ function ringColor(value: number, override?: string): string {
   return '#0F5D6B'
 }
 
-/** Netdata-style circular resource gauge (CPU / RAM / Disk). */
+/** Netdata-style circular resource gauge with smooth real-time motion. */
 export function ResourceGaugeCard({
   label,
   value,
@@ -26,13 +29,16 @@ export function ResourceGaugeCard({
   size = 112,
   className,
   color,
+  live = true,
 }: ResourceGaugeProps) {
-  const clamped = Math.max(0, Math.min(100, value))
+  const smooth = useSmoothNumber(value, 0.22)
+  const clamped = Math.max(0, Math.min(100, smooth))
   const stroke = 9
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (clamped / 100) * circumference
   const fill = ringColor(clamped, color)
+  const shown = Math.round(clamped * 10) / 10
 
   return (
     <div
@@ -61,14 +67,23 @@ export function ResourceGaugeCard({
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
-            className="transition-[stroke-dashoffset] duration-700 ease-out"
+            style={{ transition: 'stroke 400ms ease' }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xl font-semibold tabular-nums text-foreground">
-            {Math.round(clamped)}
+            {shown.toFixed(shown % 1 === 0 ? 0 : 1)}
             <span className="text-xs font-medium text-muted-foreground">{unit}</span>
           </span>
+          {live ? (
+            <span className="mt-0.5 flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-success">
+              <span className="relative flex size-1.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-success" />
+              </span>
+              Live
+            </span>
+          ) : null}
         </div>
       </div>
       <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

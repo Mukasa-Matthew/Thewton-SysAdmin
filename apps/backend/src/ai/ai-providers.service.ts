@@ -199,12 +199,21 @@ export class AiProvidersService {
       return { status: 'unreachable', message: 'No AI provider configured' };
     }
 
-    const provider = createAiProvider(
-      row.type,
-      this.crypto.decryptJson<Record<string, unknown>>(row.encryptedConfig),
-    );
-    const health = await provider.healthCheck();
-    return { ...health, providerId: row.id };
+    try {
+      const provider = createAiProvider(
+        row.type,
+        this.crypto.decryptJson<Record<string, unknown>>(row.encryptedConfig),
+      );
+      const health = await provider.healthCheck();
+      return { ...health, providerId: row.id };
+    } catch {
+      return {
+        status: 'unreachable',
+        message:
+          'Could not decrypt provider credentials. Edit the provider in AI Settings and save again.',
+        providerId: row.id,
+      };
+    }
   }
 
   async getDefaultRow(orgId: string): Promise<AiProviderConfig | null> {
@@ -238,7 +247,20 @@ export class AiProvidersService {
   }
 
   private toView(row: AiProviderConfig): AiProviderView {
-    const config = this.crypto.decryptJson<Record<string, unknown>>(row.encryptedConfig);
+    let config: Record<string, unknown>;
+
+    try {
+      config = redactSecrets(
+        this.crypto.decryptJson<Record<string, unknown>>(row.encryptedConfig),
+      );
+    } catch {
+      // ENCRYPTION_KEY changed or ciphertext was written with a different key.
+      config = {
+        model: '—',
+        _decryptError:
+          'Stored credentials cannot be decrypted with the current ENCRYPTION_KEY. Edit and re-save this provider.',
+      };
+    }
 
     return {
       id: row.id,
@@ -246,7 +268,7 @@ export class AiProvidersService {
       name: row.name,
       isDefault: row.isDefault,
       createdAt: row.createdAt,
-      config: redactSecrets(config),
+      config,
     };
   }
 }

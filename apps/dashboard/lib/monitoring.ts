@@ -62,6 +62,11 @@ export function useAlerts(status?: 'FIRING' | 'RESOLVED') {
     queryKey: ['alerts', status ?? 'all'],
     queryFn: () => api<AlertRecord[]>(`/alerts${status ? `?status=${status}` : ''}`),
     refetchInterval: REFRESH_INTERVALS.alerts,
-    retry: 1,
+    retry: (count, error) => {
+      if (error instanceof Error && 'status' in error && (error as { status: number }).status === 401) {
+        return false
+      }
+      return count < 1
+    },
   })
 }

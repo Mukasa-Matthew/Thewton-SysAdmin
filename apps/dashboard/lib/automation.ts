@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 
 export type AutomationActionType =
   | 'RESTART_SERVICE'
@@ -97,14 +97,27 @@ export function useAutomationActions(status?: AutomationActionStatus) {
   return useQuery({
     queryKey: ['automation-actions', status ?? 'all'],
     queryFn: () => api<AutomationAction[]>(`/automation/actions${qs ? `?${qs}` : ''}`),
+    retry: (failureCount, error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        return false
+      }
+      return failureCount < 1
+    },
   })
 }
 
 export function useAutomationAction(id: string | undefined) {
+  const isRealId = Boolean(id) && !id!.startsWith('auto-') && !id!.startsWith('srv-')
   return useQuery({
     queryKey: ['automation-action', id],
     queryFn: () => api<AutomationAction>(`/automation/actions/${id}`),
-    enabled: Boolean(id),
+    enabled: isRealId,
+    retry: (failureCount, error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        return false
+      }
+      return failureCount < 1
+    },
   })
 }
 
